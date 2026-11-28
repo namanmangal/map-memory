@@ -19,6 +19,14 @@ function badgeQuizzes(
   return [
     { label: 'Find it', modes: ['find'], asks: () => true },
     { label: 'Name it', modes: ['name-type', 'name-choose'], asks: () => true },
+    { label: 'Shapes', modes: ['shape-type', 'shape-choose'], asks: () => true },
+    // Places with no neighbors (islands) aren't asked, so they don't count.
+    {
+      label: 'Neighbors',
+      modes: ['neighbors-type', 'neighbors-choose'],
+      asks: (p: Place) => (ds.neighbors[p.id] ?? []).length > 0,
+      which: 'with a neighbor',
+    },
     { label: 'Drag & drop', modes: ['drag'], asks: () => true },
     // Like the Capitals quiz itself, only places that have a capital count.
     ...(ds.hasCapitals
@@ -68,6 +76,7 @@ export function ExploreMode() {
   useProgress()
   const placeStats = loadStats(ds.config.id)
   const capitalStats = loadStats(ds.config.id, 'capital')
+  const neighborsStats = loadStats(ds.config.id, 'neighbors')
   const best = loadAllBest(ds.config.id)
   const [resetFailed, setResetFailed] = useState(false)
   const [group, setGroup] = useState(ALL_GROUPS)
@@ -92,6 +101,7 @@ export function ExploreMode() {
   const stats = showCapitals ? combineStats(placeStats, capitalStats) : placeStats
   const stat = selected ? placeStats[selected] : undefined
   const capitalStat = selected ? capitalStats[selected] : undefined
+  const neighborsStat = selected ? neighborsStats[selected] : undefined
 
   // Badges earned per region (only regions in view), counted in the list's summary line.
   const badges = Object.fromEntries(
@@ -145,9 +155,10 @@ export function ExploreMode() {
             Based on every answer you've given in{' '}
             {showCapitals
               ? 'the map quizzes (including Daily) and the Capitals quiz'
-              : 'the map quizzes (Daily, Find it, Name it, Drag & drop)'},
+              : 'the map quizzes (Daily, Find it, Name it, Shapes, Drag & drop)'},
             including ones you didn't finish.
-            {!showCapitals && ' Turn on Capitals to include the Capitals quiz.'}
+            {!showCapitals && ' Turn on Capitals to include the Capitals quiz.'} The Neighbors quiz isn't included: it
+            tests the {ds.config.noun.many} around each one, so its record is on each {ds.config.noun.one}'s card.
           </span>
         )}
       </div>
@@ -194,6 +205,9 @@ export function ExploreMode() {
                   ['Your record', stat ? `${stat.firstTry} of ${stat.seen} first try` : 'Not quizzed yet'],
                   ...(capitalStat
                     ? [['Capital record', `${capitalStat.firstTry} of ${capitalStat.seen} first try`]]
+                    : []),
+                  ...(neighborsStat
+                    ? [['Neighbors record', `${neighborsStat.firstTry} of ${neighborsStat.seen} first try`]]
                     : []),
                 ].map(([k, v]) => (
                   <div key={k} className="row">

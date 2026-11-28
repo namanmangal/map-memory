@@ -8,16 +8,18 @@ A web app for learning maps, starting with the 50 US states.
 - **Daily**: the same 10 states for everyone each day, in the same order: find each on the map (every state is clickable). Your first finished run of the day counts, and each answer is saved as you go: reloading continues the attempt (with its misses and time so far) instead of starting over. An attempt is played in one tab at a time; continuing it in another tab takes it over. You get a 🟩🟨🟧🟥 result to copy and share, and a streak for playing on consecutive days. Replays are practice and don't change the day's result. A new challenge starts at your local midnight.
 - **Find it**: you're given a name; click the state.
 - **Name it**: a state is highlighted; type its name or pick from four options. The wrong options are bordering states where possible, so they're easy to mix up.
+- **Shapes**: a state's outline on its own, with no map around it; type its name or pick from four.
+- **Neighbors**: name every state that borders the one asked about, by typing them or picking them from a list that mixes in nearby states that don't border it. The map shows only the state asked about, and each neighbor appears as you name it, so the map never gives the answers away. A wrong state costs a try; after three, the ones left are shown. States that only meet at a corner (Arizona and Colorado, at Four Corners) or across water (Michigan and Illinois) don't count, and Alaska and Hawaii, which border no state, aren't asked.
 - **Drag & drop**: drag every name onto its state, or tap a name, then tap the state.
 - **Capitals**: a state is highlighted and named; type its capital or pick from four, where the wrong ones are capitals of bordering states where possible. Or switch to **On the map**: you're given a capital and click its state. Only shown for maps that have capital data.
 - **History**: every finished quiz run, newest first, filterable by quiz and region. Expand a run to see which states you got on the 1st, 2nd or 3rd try or didn't get.
-- **Region badges**: ace a quiz in a region (every state on the first try — for Capitals, every state that has a capital — in a full run of that region or of the whole map) and the region earns a 🏅 badge for that quiz. Badges show on the region headings in Explore's list (switch it to **By region**).
+- **Region badges**: ace a quiz in a region (every state on the first try — for Capitals, every state that has a capital, and for Neighbors, every state that has a neighbor — in a full run of that region or of the whole map) and the region earns a 🏅 badge for that quiz. Badges show on the region headings in Explore's list (switch it to **By region**).
 
 ### How quizzes work
 
 - **Starting and timing:** press **Start quiz** to begin (in Daily, **Start today's challenge**, or **Continue** for one already under way). The timer pauses on **Pause**, when you leave the browser window (press **Resume quiz** to continue), and while you're on another tab. Switching tabs keeps your progress.
-- **Regions:** Find it, Name it, Drag & drop and Capitals can be limited to one region, and the map zooms to fit it. (Daily always uses the day's states, from the whole map.) Explore, Find it, Daily and Capitals' **On the map** style can also be zoomed (scroll, pinch, drag to pan, or the +/− buttons).
-- **Answering:** you get 3 tries per state, and results are colored by try (1st, 2nd, 3rd, didn't get). Typed answers forgive one-letter typos and "St." for "Saint".
+- **Regions:** Find it, Name it, Shapes, Neighbors, Drag & drop and Capitals can be limited to one region, and the map zooms to fit it. (Daily always uses the day's states, from the whole map.) Explore, Find it, Daily and Capitals' **On the map** style can also be zoomed (scroll, pinch, drag to pan, or the +/− buttons).
+- **Answering:** you get 3 tries per state (in Neighbors, per state asked about), and results are colored by try (1st, 2nd, 3rd, didn't get). Typed answers forgive one-letter typos and "St." for "Saint".
 - **Summary:** the end-of-quiz summary shows counts and percentages per try, and offers to practice the states you didn't get on the first try. Practice runs are marked in History and never count as best scores.
 - **Sounds:** right and wrong answers play a sound. Mute with 🔊 in the header.
 - **Keyboard:** Tab to a state and press Enter to pick it. In Drag & drop, press Enter on a name, then Enter on its state.
@@ -33,12 +35,12 @@ A web app for learning maps, starting with the 50 US states.
 
 - **Theme:** choose **Light**, **Dark** or **Auto** (follows your system) in the header. The browser's bar (or the installed app's title bar) matches it.
 - **Saved in the browser**, so it stays on that device and browser:
-  - in IndexedDB: per-state results (kept separately for the map quizzes, including Daily, and the Capitals quiz), best scores, quiz history, daily challenge results (for the streak) and daily challenges in progress (so a reload continues them). Every change is a single transaction, so several open tabs can't overwrite each other's progress, and each tab updates as soon as another saves. Progress saved by older versions (in localStorage) is moved over the first time a map opens.
+  - in IndexedDB: per-state results (kept separately for the map quizzes, including Daily and Shapes; the Capitals quiz; and the Neighbors quiz), best scores, quiz history, daily challenge results (for the streak) and daily challenges in progress (so a reload continues them). Every change is a single transaction, so several open tabs can't overwrite each other's progress, and each tab updates as soon as another saves. Progress saved by older versions (in localStorage) is moved over the first time a map opens.
   - in localStorage: your theme and mute choice
   - If the browser won't allow IndexedDB (or another tab is holding it up), the app says so. If saving works again before anything changes, it carries on as normal; once you've answered something in the meantime, that tab keeps its progress in memory only until it's closed or reloaded (switching back would overwrite what you did), and the notice says so.
   - If saving fails (e.g. storage is full), or a tab can't reload what's saved, the app says so until it works again.
   - Resetting progress also stops quizzes already under way, in every open tab: they start fresh (the other tabs say why), and nothing from before the reset is saved after it.
-- **Explore coloring** counts the Capitals quiz only while its Capitals checkbox is on. Its note says which quizzes are included.
+- **Explore coloring** counts the Capitals quiz only while its Capitals checkbox is on, and never the Neighbors quiz, which tests the states around each one (each state's card shows its Neighbors record instead). Its note says which quizzes are included.
 - **Reset progress** (in Explore) clears results, best scores, history, daily challenge results and daily challenges in progress, all at once.
 
 ## Run
@@ -67,9 +69,11 @@ The smoke tests need Playwright's Firefox and WebKit, installed once after `npm 
 - **Unit tests** (`src/**/*.test.ts`) check the app's logic directly:
   - the daily challenge's picks, streaks and dates
   - typed-answer matching
+  - the Neighbors quiz's rules (typed neighbors, and the names offered to choose from)
+  - the map's state borders, against known facts (Missouri's eight neighbors, Four Corners, Michigan)
   - answer sounds staying silent, without errors, when the browser won't start audio
   - saved progress, run against an in-memory IndexedDB: saving and reloading, best scores, the daily challenge's rules (first result wins, takeovers), reset, moving old localStorage progress, and working without IndexedDB
-- **Smoke tests** (`e2e/`) play through the main flows in the built app: every tab, Explore's details, each quiz, the daily challenge (reload, finish, share or copy by hand, reset), and two open tabs (taking over a daily challenge, progress showing in the other tab).
+- **Smoke tests** (`e2e/`) play through the main flows in the built app: every tab, Explore's details, each quiz (including a perfect Neighbors run, and checks that its map shows only the states named), the daily challenge (reload, finish, share or copy by hand, reset), and two open tabs (taking over a daily challenge, progress showing in the other tab).
   - **Accessibility:** every tab, each quiz in each answer style, and the result screens are scanned with [axe](https://github.com/dequelabs/axe-core) against WCAG 2.1 A and AA, in both themes. Any problem (low contrast, a missing label, and so on) fails the test and names the element.
   - **Install and offline:** the manifest and icons, playing offline after a first visit, and a new version (the notice, Later, and Reload switching to it).
   - **Browsers:** Chrome (the one installed on your machine), Firefox and WebKit (Safari's engine). WebKit is close to Safari but not the same, so it's still worth a check on a real iPhone now and then.

@@ -57,10 +57,11 @@ for (const theme of ['light', 'dark'] as const) {
       await expectAccessible(page)
     })
 
-    test('Name it and Capitals, in each answer style', async ({ page }) => {
+    test('Name it, Shapes and Capitals, in each answer style', async ({ page }) => {
       await openApp(page)
       const quizzes = [
         { tab: 'Name it', panel: 'name', styles: ['Type', 'Choose'] },
+        { tab: 'Shapes', panel: 'shapes', styles: ['Type', 'Choose'] },
         { tab: 'Capitals', panel: 'capitals', styles: ['Type', 'Choose', 'On the map'] },
       ]
       for (const { tab, panel, styles } of quizzes) {
@@ -70,6 +71,25 @@ for (const theme of ['light', 'dark'] as const) {
           await quiz(page, panel).locator('button.start').click()
           await expectAccessible(page)
         }
+      }
+    })
+
+    test('Neighbors: a wrong answer, then the answer shown, in each style', async ({ page }) => {
+      await openApp(page)
+      await openTab(page, 'Neighbors')
+      for (const style of ['Type', 'Choose']) {
+        const neighbors = () => quiz(page, 'neighbors')
+        await neighbors().getByRole('button', { name: style, exact: true }).click()
+        await neighbors().locator('button.start').click()
+        if (style === 'Type') {
+          await neighbors().getByLabel('Your answer').fill('Hawaii')
+          await neighbors().getByRole('button', { name: 'Check' }).click()
+        } else {
+          await neighbors().locator('.choices button').first().click()
+        }
+        await expectAccessible(page)
+        await neighbors().getByRole('button', { name: 'Show answer' }).click()
+        await expectAccessible(page)
       }
     })
 
