@@ -17,7 +17,9 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          # The same major Node version as on a computer, from .nvmrc. Only the major is pinned, so this
+          # uses its newest patch release (with the latest security fixes), which can be newer than a computer's.
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
@@ -25,9 +27,12 @@ jobs:
       - run: npm test
 
       # Chrome is already installed on GitHub's Ubuntu runners; Firefox and WebKit (Safari's engine)
-      # are Playwright's own builds, plus the system libraries they need.
+      # are Playwright's own builds, plus the system libraries they need. It usually takes about a
+      # minute, but the package server it downloads from sometimes stalls: stop after 5 minutes rather
+      # than wait for the whole job's limit, so it can be re-run sooner (Re-run jobs).
       - run: npx playwright install --with-deps firefox webkit
-      # Runs in all three browsers (GitHub sets CI, which turns Firefox on; see playwright.config.ts).
+        timeout-minutes: 5
+      # Runs in all three browsers (see playwright.config.ts).
       - run: npm run test:smoke
 
       # On failure, keep Playwright's record of what happened (traces, screenshots) for a week.
