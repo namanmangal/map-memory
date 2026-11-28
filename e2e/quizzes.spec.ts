@@ -1,4 +1,4 @@
-import { capitalOf, clickState, expect, findAsked, idOfCapital, idOfName, nameOf, openApp, openTab, quiz, test } from './fixtures'
+import { capitalOf, clickState, expect, findAsked, idOfCapital, idOfName, nameOf, neighborsOf, openApp, openTab, quiz, test } from './fixtures'
 
 test('Find it: a perfect region run shows a summary, a best score and a History entry', async ({ page }) => {
   await openApp(page)
@@ -55,4 +55,82 @@ test('Drag & drop: tapping a name then its state places it', async ({ page }) =>
   await clickState(page, drag, idOfName(name))
   await expect(page.locator(`${drag} .prompt .muted`)).toHaveText('1 of 50 placed')
   await expect(page.locator(`${drag} .tray .chip`, { hasText: name })).toHaveCount(0)
+})
+
+test('Shapes: naming the outline, typed or chosen, moves on', async ({ page }) => {
+  await openApp(page)
+  await openTab(page, 'Shapes')
+  let shapes = quiz(page, 'shapes')
+  await shapes.locator('button.start').click()
+  // Only the outline shows, not the map
+  await expect(shapes.locator('path.place[data-place-id]')).toHaveCount(0)
+  let id = await shapes.locator('.shape-view path').getAttribute('data-shape-id')
+  await shapes.getByLabel('Your answer').fill(nameOf(id!))
+  await shapes.getByRole('button', { name: 'Check' }).click()
+  await expect(shapes.locator('.prompt .muted')).toHaveText('2 of 50')
+  await expect(shapes.locator('.feedback')).toContainText(`✓ ${nameOf(id!)}`)
+
+  await shapes.getByRole('button', { name: 'Choose', exact: true }).click()
+  shapes = quiz(page, 'shapes')
+  await shapes.locator('button.start').click()
+  id = await shapes.locator('.shape-view path').getAttribute('data-shape-id')
+  await shapes.locator('.choices').getByRole('button', { name: nameOf(id!), exact: true }).click()
+  await expect(shapes.locator('.prompt .muted')).toHaveText('2 of 50')
+})
+
+test("Neighbors: the map shows only what's named; a wrong state costs a try", async ({ page }) => {
+  await openApp(page)
+  await openTab(page, 'Neighbors')
+  const neighbors = quiz(page, 'neighbors')
+  await neighbors.locator('button.start').click()
+  // Alaska and Hawaii border no state, so they're not asked
+  await expect(neighbors.locator('.prompt .muted')).toHaveText('1 of 48')
+  const asked = idOfName((await neighbors.locator('.ask strong').textContent())!)
+  const borders = neighborsOf(asked)
+  const drawn = neighbors.locator('path.place[data-place-id]')
+  await expect(drawn).toHaveCount(1)
+  await expect(neighbors.locator(`path.place.target[data-place-id="${asked}"]`)).toHaveCount(1)
+
+  // A state that doesn't border it
+  const far = ['15', '02'].find((id) => id !== asked)!
+  await neighbors.getByLabel('Your answer').fill(nameOf(far))
+  await neighbors.getByRole('button', { name: 'Check' }).click()
+  await expect(neighbors.locator('.feedback')).toContainText(`${nameOf(far)} doesn't border ${nameOf(asked)} · 2 tries left`)
+
+  // Each neighbor appears on the map as it's named; the last one moves on
+  for (const [i, id] of borders.entries()) {
+    if (i < borders.length - 1) await expect(neighbors.locator('.found-count')).toHaveText(`${i} of ${borders.length} found`)
+    await neighbors.getByLabel('Your answer').fill(nameOf(id))
+    await neighbors.getByRole('button', { name: 'Check' }).click()
+    if (i < borders.length - 1) await expect(drawn).toHaveCount(i + 2)
+  }
+  await expect(neighbors.locator('.prompt .muted')).toHaveText('2 of 48')
+  await expect(neighbors.locator('.feedback')).toContainText(`✓ All ${borders.length} found for ${nameOf(asked)}`)
+
+  // Show answer draws the ones not named, and Next moves on
+  const next = idOfName((await neighbors.locator('.ask strong').textContent())!)
+  await neighbors.getByRole('button', { name: 'Show answer' }).click()
+  await expect(drawn).toHaveCount(1 + neighborsOf(next).length)
+  await neighbors.getByRole('button', { name: 'Next' }).click()
+  await expect(neighbors.locator('.prompt .muted')).toHaveText('3 of 48')
+})
+
+test('Neighbors: a perfect region run, choosing, shows a summary and a History entry', async ({ page }) => {
+  await openApp(page)
+  await openTab(page, 'Neighbors')
+  let neighbors = quiz(page, 'neighbors')
+  await neighbors.getByRole('button', { name: 'Choose', exact: true }).click()
+  neighbors = quiz(page, 'neighbors')
+  await neighbors.locator('.toolbar select').selectOption('Northeast')
+  await neighbors.locator('button.start').click()
+  for (let i = 0; i < 9; i++) {
+    const asked = idOfName((await neighbors.locator('.ask strong').textContent())!)
+    for (const id of neighborsOf(asked)) {
+      await neighbors.locator('.choices').getByRole('button', { name: nameOf(id), exact: true }).click()
+    }
+  }
+  await expect(neighbors.locator('.summary h2')).toHaveText('Perfect!')
+  await expect(neighbors.locator('.toolbar')).toContainText('Best: 9/9')
+  await openTab(page, 'History')
+  await expect(page.locator('#panel-history tbody tr').first()).toContainText('Neighbors · Choose')
 })

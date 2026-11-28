@@ -2,7 +2,7 @@ import { clickState, expect, openApp, openTab, test } from './fixtures'
 
 test('every tab opens', async ({ page }) => {
   await openApp(page)
-  const tabs = ['Explore', 'Daily', 'Find it', 'Name it', 'Drag & drop', 'Capitals', 'History']
+  const tabs = ['Explore', 'Daily', 'Find it', 'Name it', 'Shapes', 'Neighbors', 'Drag & drop', 'Capitals', 'History']
   await expect(page.getByRole('tab')).toHaveText(tabs)
   for (const tab of tabs) {
     await openTab(page, tab)

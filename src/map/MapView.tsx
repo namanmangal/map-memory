@@ -5,6 +5,11 @@ import { boundsOf, type Bounds } from './geo'
 type Props = {
   /** Places that can be interacted with; everything else is dimmed. Omit for all. */
   activeIds?: Set<string>
+  /**
+   * Draw only these places, leaving the rest of the map out entirely (not even an outline, so the
+   * Neighbors quiz doesn't show the answers). Omit to draw every place.
+   */
+  onlyIds?: Set<string>
   /** The map fits to these places (e.g. the selected region). Omit for the whole map. */
   focusIds?: string[]
   /** Enables scroll/pinch zoom, drag-to-pan and the zoom buttons */
@@ -185,6 +190,7 @@ function zoomAt(b: Box, px: number, py: number, factor: number, base: Box): Box 
  */
 export function MapView({
   activeIds,
+  onlyIds,
   focusIds,
   zoomable,
   classFor,
@@ -199,7 +205,9 @@ export function MapView({
   showCapitals,
   namedCapital,
 }: Props) {
-  const { config, shapes, shapeById, callouts, places, byId } = useDataset()
+  const { config, shapes: allShapes, shapeById, callouts: allCallouts, places, byId } = useDataset()
+  const shapes = onlyIds ? allShapes.filter((s) => onlyIds.has(s.id)) : allShapes
+  const callouts = onlyIds ? allCallouts.filter((c) => onlyIds.has(c.id)) : allCallouts
   const isActive = (id: string) => !activeIds || activeIds.has(id)
 
   // ----- View box: fits the focus, then the user can zoom/pan from there -----

@@ -18,12 +18,17 @@ export type PlaceStat = { seen: number; firstTry: number }
 export type Stats = Record<string, PlaceStat>
 export type Best = { correct: number; total: number; ms: number }
 
-/** Map quizzes (daily, find, name, drag) and the Capitals quiz keep separate per-place stats. */
-export type StatsKind = 'place' | 'capital'
-const STATS_KINDS: StatsKind[] = ['place', 'capital']
+/**
+ * Per-place stats, kept separately for: the map quizzes (daily, find, name, shape, drag), which test
+ * knowing the place itself; the Capitals quiz; and the Neighbors quiz (stats for the place asked about).
+ */
+export type StatsKind = 'place' | 'capital' | 'neighbors'
+const STATS_KINDS: StatsKind[] = ['place', 'capital', 'neighbors']
+const emptyStats = (): Record<StatsKind, Stats> => ({ place: {}, capital: {}, neighbors: {} })
 
 /** Which stats a quiz `mode` (as stored with runs, e.g. "capital-map") records answers into. */
-export const statsKindOf = (mode: string): StatsKind => (mode.startsWith('capital-') ? 'capital' : 'place')
+export const statsKindOf = (mode: string): StatsKind =>
+  mode.startsWith('capital-') ? 'capital' : mode.startsWith('neighbors-') ? 'neighbors' : 'place'
 
 /** Which quiz a run was, where, and whether it was a "practice the ones you missed" run */
 export type RunMeta = { mode: string; group: string; practice: boolean }
@@ -148,7 +153,7 @@ type Snapshot = {
 }
 
 const emptySnapshot = (generation = 0): Snapshot => ({
-  stats: { place: {}, capital: {} },
+  stats: emptyStats(),
   best: {},
   runs: [],
   daily: {},
@@ -359,7 +364,7 @@ async function readStores(database: IDBDatabase, datasetId: string, stores: Stor
       return keys.map((k, i) => [k as IDBValidKey[], values[i] as unknown] as const)
     }
     if (stores.includes('stats')) {
-      const stats: Record<StatsKind, Stats> = { place: {}, capital: {} }
+      const stats = emptyStats()
       for (const [[, kind, id], value] of await entries('stats')) {
         if (STATS_KINDS.includes(kind as StatsKind) && typeof id === 'string' && isStat(value)) stats[kind as StatsKind][id] = value
       }

@@ -17,7 +17,7 @@ type InputStyle = 'type' | 'choose' | 'map'
 
 const STYLE_LABELS: Record<InputStyle, string> = { type: 'Type', choose: 'Choose', map: 'On the map' }
 
-/** Name it has no "On the map" style: that's what Find it is. */
+/** Name it and Shapes have no "On the map" style: that's what Find it is. */
 const stylesFor = (ask: Ask): InputStyle[] => (ask === 'name' ? ['type', 'choose'] : ['type', 'choose', 'map'])
 
 /** A place is highlighted — type or pick its name. */
@@ -30,12 +30,16 @@ export function CapitalMode(props: ModeProps) {
   return <AskQuiz {...props} ask="capital" />
 }
 
+/** A place's outline, on its own with no map around it — type or pick its name. */
+export function ShapeMode(props: ModeProps) {
+  return <AskQuiz {...props} ask="name" shape />
+}
 
 /**
  * Each answer style is a separate quiz, with its own region, progress, timer and best score; all
  * stay mounted so switching between them doesn't lose any run.
  */
-function AskQuiz({ active, ask }: ModeProps & { ask: Ask }) {
+function AskQuiz({ active, ask, shape = false }: ModeProps & { ask: Ask; shape?: boolean }) {
   const [style, setStyle] = useState<InputStyle>('type')
   const styles = stylesFor(ask)
   // Shown in every style's prompt row, before starting too, so you can pick how to answer first.
@@ -53,14 +57,14 @@ function AskQuiz({ active, ask }: ModeProps & { ask: Ask }) {
       {styles.map((s) => (
         <div key={s} hidden={style !== s}>
           <QuizShell
-            mode={`${ask}-${s}`}
+            mode={`${shape ? 'shape' : ask}-${s}`}
             active={active && style === s}
             eligible={canAsk(ask)}
             render={(props) =>
               s === 'map' ? (
                 <FindGame {...props} ask={ask} styleToggle={styleToggle} />
               ) : (
-                <NameGame {...props} ask={ask} style={s} styleToggle={styleToggle} />
+                <NameGame {...props} ask={ask} style={s} styleToggle={styleToggle} shape={shape} />
               )
             }
           />
@@ -112,7 +116,14 @@ function NameGame({
   ask,
   style,
   styleToggle,
-}: GameProps & { ask: Ask; style: Exclude<InputStyle, 'map'>; styleToggle: ReactNode }) {
+  shape,
+}: GameProps & {
+  ask: Ask
+  style: Exclude<InputStyle, 'map'>
+  styleToggle: ReactNode
+  /** Show the place's outline on its own instead of highlighted on the map */
+  shape: boolean
+}) {
   const ds = useDataset()
   /** The answer for a place: its name, or its capital */
   const answerOf = (id: string) => (ask === 'capital' ? (ds.byId[id].capital ?? '') : ds.byId[id].name)
@@ -180,6 +191,8 @@ function NameGame({
     }
   }
 
+  // Shapes shows the asked place's outline on its own instead of the map, while a question is showing.
+  const showShape = shape && live && !finish && current !== undefined
   // Before starting, and while paused, don't highlight the current question.
   const classFor = (id: string) => (!started ? undefined : id === current && live ? 'target' : results[id])
 
@@ -209,7 +222,9 @@ function NameGame({
                   What's the capital of <strong>{ds.byId[current].name}</strong>?
                 </>
               ) : (
-                <>Which {ds.config.noun.one} is highlighted?</>
+                <>
+                  Which {ds.config.noun.one} is {shape ? 'this' : 'highlighted'}?
+                </>
               )}
             </span>
             {styleToggle}
@@ -269,17 +284,44 @@ function NameGame({
         </div>
       )}
 
-      <MapView
-        activeIds={new Set(ids)}
-        focusIds={focusIds}
-        classFor={classFor}
-        labelFor={(id) => (results[id] ? ds.byId[id].code : undefined)}
-        tooltipFor={(id) =>
-          results[id] ? (ask === 'capital' ? `${ds.byId[id].name}\nCapital: ${ds.byId[id].capital}` : ds.byId[id].name) : undefined
-        }
-      />
-      <ResultLegend />
+      {showShape ? (
+        <ShapeView id={current} />
+      ) : (
+        <MapView
+          activeIds={new Set(ids)}
+          focusIds={focusIds}
+          classFor={classFor}
+          labelFor={(id) => (results[id] ? ds.byId[id].code : undefined)}
+          tooltipFor={(id) =>
+            results[id] ? (ask === 'capital' ? `${ds.byId[id].name}\nCapital: ${ds.byId[id].capital}` : ds.byId[id].name) : undefined
+          }
+        />
+      )}
+      {/* The result colors are for the map, which Shapes only shows before and after a run */}
+      {!showShape && <ResultLegend />}
       {finish && <Summary ids={ids} results={results} finish={finish} onRestart={onRestart} />}
     </div>
+  )
+}
+
+/**
+ * One place's outline, scaled to fill the box, with nothing around it to show where it is. North stays
+ * up and the shape isn't stretched, so it looks as it does on the map.
+ */
+function ShapeView({ id }: { id: string }) {
+  const ds = useDataset()
+  const { d, bounds } = ds.shapeById[id]
+  const [x0, y0, x1, y1] = bounds
+  const pad = Math.max(x1 - x0, y1 - y0) * 0.08
+  return (
+    <svg
+      className="shape-view"
+      viewBox={`${x0 - pad} ${y0 - pad} ${x1 - x0 + pad * 2} ${y1 - y0 + pad * 2}`}
+      role="img"
+      aria-label={`The outline of the ${ds.config.noun.one} to name`}
+    >
+      {/* Marked with the place (not as data-place-id: it isn't on the map, and can't be clicked) for the tests */}
+      <path d={d} className="place target" data-shape-id={id} />
+    </svg>
   )
 }

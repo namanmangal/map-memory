@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { test as base, expect, type Page } from '@playwright/test'
+import { neighbors } from 'topojson-client'
+import type { GeometryCollection, Topology } from 'topojson-specification'
 
 /** The US states, to look up the right answer for a prompt ("Click on Ohio") by name or capital. */
 const places: { id: string; name: string; capital: string }[] = JSON.parse(
@@ -9,6 +11,15 @@ export const idOfName = (name: string) => places.find((p) => p.name === name)!.i
 export const idOfCapital = (capital: string) => places.find((p) => p.capital === capital)!.id
 export const nameOf = (id: string) => places.find((p) => p.id === id)!.name
 export const capitalOf = (id: string) => places.find((p) => p.id === id)!.capital
+
+/** The states bordering each state, read from the same map file the app uses (for the Neighbors quiz). */
+const topology: Topology = JSON.parse(readFileSync(new URL('../node_modules/us-atlas/states-albers-10m.json', import.meta.url), 'utf8'))
+const states = (topology.objects.states as GeometryCollection).geometries
+const stateIds = new Set(places.map((p) => p.id))
+const bordering = Object.fromEntries(
+  neighbors(states).map((adjacent, i) => [String(states[i].id), adjacent.map((j) => String(states[j].id)).filter((id) => stateIds.has(id))]),
+)
+export const neighborsOf = (id: string): string[] => bordering[id] ?? []
 
 /**
  * Every test starts in a fresh browser profile (no saved progress). Photos from Wikimedia are

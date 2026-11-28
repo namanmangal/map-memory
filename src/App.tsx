@@ -4,7 +4,8 @@ import { DatasetContext, loadDataset, type LoadedDataset } from './datasets/data
 import { DailyMode } from './modes/DailyMode'
 import { ExploreMode } from './modes/ExploreMode'
 import { FindMode } from './modes/FindMode'
-import { CapitalMode, NameMode } from './modes/NameMode'
+import { CapitalMode, NameMode, ShapeMode } from './modes/NameMode'
+import { NeighborsMode } from './modes/NeighborsMode'
 import { DragMode } from './modes/DragMode'
 import { HistoryMode } from './modes/HistoryMode'
 import {
@@ -25,6 +26,8 @@ const MODES = [
   { id: 'daily', label: 'Daily', Component: DailyMode },
   { id: 'find', label: 'Find it', Component: FindMode },
   { id: 'name', label: 'Name it', Component: NameMode },
+  { id: 'shapes', label: 'Shapes', Component: ShapeMode },
+  { id: 'neighbors', label: 'Neighbors', Component: NeighborsMode },
   { id: 'drag', label: 'Drag & drop', Component: DragMode },
   // Only for maps whose places have capitals
   { id: 'capitals', label: 'Capitals', Component: CapitalMode, available: (ds: LoadedDataset) => ds.hasCapitals },
