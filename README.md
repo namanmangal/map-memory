@@ -43,6 +43,8 @@ A web app for learning maps, starting with the 50 US states.
 
 ## Run
 
+Needs Node 26, the version in `.nvmrc` (with [nvm](https://github.com/nvm-sh/nvm), `nvm use` picks it). The tests on GitHub use the same file.
+
 ```sh
 npm install
 npm run dev      # local dev server
@@ -55,12 +57,12 @@ npm run preview  # serve the built app
 
 ```sh
 npm test            # unit tests (Vitest), about a second
-npm run test:smoke  # smoke tests (Playwright) in Chrome and WebKit, about a minute and a half
+npm run test:smoke  # smoke tests (Playwright) in Chrome, Firefox and WebKit, about two minutes
 npm run test:all    # both
 npm run test:watch  # unit tests, rerun on every change
 ```
 
-The smoke tests need Playwright's WebKit, installed once after `npm install`: `npx playwright install webkit`. Firefox is needed only for the opt-in Firefox run (see below): `npx playwright install firefox`. To run just one browser, add `-- --project=chrome` (or `webkit`, or `firefox` when it's turned on).
+The smoke tests need Playwright's Firefox and WebKit, installed once after `npm install` (and again after Playwright is updated): `npx playwright install firefox webkit`. To run just one browser, add `-- --project=chrome` (or `firefox`, or `webkit`).
 
 - **Unit tests** (`src/**/*.test.ts`) check the app's logic directly:
   - the daily challenge's picks, streaks and dates
@@ -70,7 +72,7 @@ The smoke tests need Playwright's WebKit, installed once after `npm install`: `n
 - **Smoke tests** (`e2e/`) play through the main flows in the built app: every tab, Explore's details, each quiz, the daily challenge (reload, finish, share or copy by hand, reset), and two open tabs (taking over a daily challenge, progress showing in the other tab).
   - **Accessibility:** every tab, each quiz in each answer style, and the result screens are scanned with [axe](https://github.com/dequelabs/axe-core) against WCAG 2.1 A and AA, in both themes. Any problem (low contrast, a missing label, and so on) fails the test and names the element.
   - **Install and offline:** the manifest and icons, playing offline after a first visit, and a new version (the notice, Later, and Reload switching to it).
-  - **Browsers:** Chrome (the one installed on your machine), WebKit (Safari's engine) and Firefox. Playwright's Firefox doesn't start on macOS 27, so on a computer it runs only when asked (`SMOKE_FIREFOX=1 npm run test:smoke`); GitHub Actions always runs it. WebKit is close to Safari but not the same, so it's still worth a check on a real iPhone now and then.
+  - **Browsers:** Chrome (the one installed on your machine), Firefox and WebKit (Safari's engine). WebKit is close to Safari but not the same, so it's still worth a check on a real iPhone now and then.
   - They build the app first and serve it on port 4790.
   - Photos (from Wikimedia) are blocked during the tests. Any other console error fails a test, including a resource that fails to load.
 - **On GitHub:** `.github/workflows/test.yml` runs lint, the unit tests and the smoke tests (in all three browsers) on every push to `main` and every pull request. Results show on the repo's **Actions** tab, and if a smoke test fails, its screenshots and trace are attached to that run.

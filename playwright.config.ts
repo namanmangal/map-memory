@@ -3,10 +3,6 @@ import { defineConfig, devices } from '@playwright/test'
 // Smoke tests: play through the main flows of the built app in Chrome, Firefox and WebKit (Safari's engine).
 // Chrome is the one already installed on the machine; Firefox and WebKit are Playwright's own builds
 // (`npx playwright install firefox webkit`).
-
-// Playwright's Firefox doesn't start on macOS 27 ("Could not find profile folder"), so on a computer it
-// runs only when asked (`SMOKE_FIREFOX=1 npm run test:smoke`). GitHub Actions (CI) always runs it.
-const firefox = Boolean(process.env.CI || process.env.SMOKE_FIREFOX)
 const size = { viewport: { width: 1300, height: 900 } }
 
 export default defineConfig({
@@ -26,7 +22,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome', ...size } },
-    ...(firefox ? [{ name: 'firefox', use: { ...devices['Desktop Firefox'], ...size } }] : []),
+    { name: 'firefox', use: { ...devices['Desktop Firefox'], ...size } },
     { name: 'webkit', use: { ...devices['Desktop Safari'], ...size } },
   ],
   // Always a fresh build, on a port of its own, so the tests never run against an old build.
