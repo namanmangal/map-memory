@@ -192,14 +192,17 @@ h1 {
   margin: 0;
 }
 
+/* The tabs get a row of their own under the title, map picker and settings: with nine of them, sharing
+   a row would push the settings onto a line by themselves on most screens. */
 .tabs {
+  order: 1;
+  flex-basis: 100%;
   display: flex;
   gap: 4px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 4px;
-  margin-left: auto;
   flex-wrap: wrap;
 }
 
@@ -215,6 +218,7 @@ h1 {
 }
 
 .theme-switch {
+  margin-left: auto;
   display: inline-flex;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -1401,10 +1405,6 @@ h1 {
 
   .tray {
     max-height: 40vh;
-  }
-
-  .tabs {
-    margin-left: 0;
   }
 
   .choices {

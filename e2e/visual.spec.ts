@@ -96,6 +96,16 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await openTab(page, 'Capitals')
     await quiz(page, 'capitals').locator('button.start').click()
   },
+  canada: async (page) => {
+    await openApp(page)
+    await page.getByLabel('Map', { exact: true }).selectOption('canada')
+    await expect(page.locator('#panel-explore path.place[data-place-id="ON"]')).toBeAttached()
+  },
+  'canada-province': async (page) => {
+    await screens.canada(page)
+    await clickState(page, '#panel-explore', 'NL')
+    await expect(page.locator('#panel-explore .fun-facts li')).toHaveCount(3)
+  },
   'drag-name-picked': async (page) => {
     await openApp(page)
     await openTab(page, 'Drag & drop')
@@ -108,7 +118,7 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
 // them use every color and the narrow layout.
 const runs: { name: string; screens: string[]; use: Parameters<typeof test.use>[0] }[] = [
   { name: 'light', screens: Object.keys(screens), use: { colorScheme: 'light' } },
-  { name: 'dark', screens: ['explore', 'find-summary', 'shapes-choose', 'neighbors-answer-shown'], use: { colorScheme: 'dark' } },
+  { name: 'dark', screens: ['explore', 'find-summary', 'shapes-choose', 'neighbors-answer-shown', 'canada'], use: { colorScheme: 'dark' } },
   {
     name: 'phone',
     screens: ['explore', 'neighbors-answer-shown'],

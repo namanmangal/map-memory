@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { useDataset } from '../datasets/dataset'
+import { inSentence, useDataset } from '../datasets/dataset'
 import type { Place } from '../datasets/types'
 import { MapView } from '../map/MapView'
 import { checkNeighbor, neighborChoices } from '../lib/neighbors'
@@ -94,6 +94,8 @@ function NeighborsGame({
     [ds, current, allIds],
   )
   const nameOf = (id: string) => ds.byId[id].name
+  /** The name inside a sentence ("the Northwest Territories") */
+  const said = (id: string) => inSentence(ds.byId[id])
   const byName = (a: string, b: string) => nameOf(a).localeCompare(nameOf(b))
 
   /** Moves to the next place, carrying over a note about the one just finished. */
@@ -113,7 +115,7 @@ function NeighborsGame({
     playSound('correct')
     const next = [...found, id]
     if (next.length === neighbors.length) {
-      advance(`✓ All ${neighbors.length} found for ${nameOf(current)}`)
+      advance(`✓ All ${neighbors.length} found for ${said(current)}`)
     } else {
       setFound(next)
       setNote(typo ? `✓ Close enough — it's spelled ${nameOf(id)}` : `✓ ${nameOf(id)}`)
@@ -133,15 +135,15 @@ function NeighborsGame({
     setTyped('')
     if (guess.kind === 'found') foundOne(guess.id, guess.typo)
     else if (guess.kind === 'again')
-      setNote(guess.id === current ? `That's ${nameOf(current)} itself` : `${nameOf(guess.id)} is already found`)
-    else miss(guess.id ? `${nameOf(guess.id)} doesn't border ${nameOf(current)}` : `Not ${typed.trim()}`)
+      setNote(guess.id === current ? `That's ${said(current)} itself` : `${capitalize(said(guess.id))} is already found`)
+    else miss(guess.id ? `${capitalize(said(guess.id))} doesn't border ${said(current)}` : `Not ${typed.trim()}`)
   }
 
   const choose = (id: string) => {
     if (!current || revealed) return
     if (neighbors.includes(id)) return foundOne(id)
     setWrongChoices((w) => [...w, id])
-    miss(`${nameOf(id)} doesn't border ${nameOf(current)}`)
+    miss(`${capitalize(said(id))} doesn't border ${said(current)}`)
   }
 
   const asking = live && !finish && current
@@ -176,7 +178,7 @@ function NeighborsGame({
               {done + 1} of {ids.length}
             </span>
             <span className="ask">
-              Which {noun.many} border <strong>{nameOf(current)}</strong>?
+              Which {noun.many} border <strong>{said(current)}</strong>?
             </span>
             <span className="found-count">
               {found.length} of {neighbors.length} found
@@ -226,7 +228,7 @@ function NeighborsGame({
             {revealed ? (
               <>
                 {missing.length === 1 ? 'The one left was' : 'The ones left were'}{' '}
-                <strong>{missing.map(nameOf).join(', ')}</strong>.{' '}
+                <strong>{missing.map(said).join(', ')}</strong>.{' '}
                 <button onClick={() => advance()}>Next</button>
               </>
             ) : (
@@ -282,3 +284,6 @@ function NeighborsGame({
     </div>
   )
 }
+
+/** Starts a sentence with a name: "The Northwest Territories doesn't border…" */
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { useDataset } from '../datasets/dataset'
+import { inSentence, useDataset } from '../datasets/dataset'
 import { playSound } from '../lib/sound'
 import { MapView } from '../map/MapView'
 import { QuizShell, type GameProps, type ModeProps } from './QuizShell'
@@ -176,7 +176,7 @@ function DragGame({ ids, focusIds, bestKey, onRestart, active: tabActive, autoSt
             <span className="ask">
               {selected ? (
                 <>
-                  Now click where <strong>{ds.byId[selected].name}</strong> goes
+                  Now click where <strong>{inSentence(ds.byId[selected])}</strong> goes
                 </>
               ) : (
                 <>Drag each name onto its {ds.config.noun.one}</>
@@ -198,7 +198,7 @@ function DragGame({ ids, focusIds, bestKey, onRestart, active: tabActive, autoSt
           onPick={(id) => selected && place(selected, id)}
           // Keyboard buttons only once a name is picked, and only for states not placed yet.
           canPick={(id) => live && !finish && selected !== null && !results[id]}
-          ariaLabelFor={(id) => (results[id] ? `${ds.byId[id].name} (placed)` : 'Unanswered state')}
+          ariaLabelFor={(id) => (results[id] ? `${ds.byId[id].name} (placed)` : `Unanswered ${ds.config.noun.one}`)}
         />
         {live && !finish && (
           // A labeled group of buttons, not a list: each name is a button, so it can't also be a list item.
@@ -224,10 +224,10 @@ function DragGame({ ids, focusIds, bestKey, onRestart, active: tabActive, autoSt
                     e.preventDefault()
                     if (selected === id) return setSelected(null)
                     setSelected(id)
-                    // Jump to the map so the next Tab/Enter is about states, not the other names.
+                    // Jump to the map so the next Tab/Enter is about places on it, not the other names.
                     requestAnimationFrame(() =>
                       gameRef.current
-                        ?.querySelector<SVGElement>('svg.map [tabindex="0"][aria-label="Unanswered state"]')
+                        ?.querySelector<SVGElement>(`svg.map [tabindex="0"][aria-label="Unanswered ${ds.config.noun.one}"]`)
                         ?.focus(),
                     )
                   }
