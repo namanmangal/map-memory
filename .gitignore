@@ -26,3 +26,10 @@ dist-ssr
 # Test output
 test-results
 playwright-report
+
+# Screenshot tests: pictures taken on a computer are only for local comparisons (GitHub's Linux ones are kept)
+e2e/screenshots/*
+!e2e/screenshots/*-linux.png
+
+# Lighthouse reports
+.lighthouseci

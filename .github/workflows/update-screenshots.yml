@@ -1,0 +1,61 @@
+# Retakes the screenshots that the screenshot tests compare against, for when a change to how the app
+# looks is intended. Run it by hand on a pull request's branch: Actions → Update screenshots → Run
+# workflow, and pick the branch. It commits the new screenshots to that branch (check them in the pull
+# request's Files tab), then runs the tests on that commit.
+name: Update screenshots
+
+on:
+  workflow_dispatch:
+
+jobs:
+  # In the same Docker image as the tests (see test.yml), so the screenshots match there.
+  take:
+    # Never on main, which only changes through pull requests
+    if: github.ref_name != 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Retakes only the screenshots that changed (and adds any missing)
+      - run: npx playwright test --project=visual --update-snapshots=changed
+        env:
+          VISUAL: 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: e2e/screenshots/*-linux.png
+          retention-days: 1
+
+  commit:
+    needs: take
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # commit the screenshots to the branch
+      actions: write # start the tests on that commit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots
+          path: e2e/screenshots
+      - name: Commit any changed screenshots, then run the tests on them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add e2e/screenshots
+          if git diff --cached --quiet; then
+            echo "The screenshots haven't changed: nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "test: update screenshots"
+          git push
+          gh workflow run test.yml --ref "$GITHUB_REF_NAME"
