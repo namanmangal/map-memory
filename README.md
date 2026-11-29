@@ -62,6 +62,9 @@ npm test            # unit tests (Vitest), about a second
 npm run test:smoke  # smoke tests (Playwright) in Chrome, Firefox and WebKit, about two minutes
 npm run test:all    # both
 npm run test:watch  # unit tests, rerun on every change
+npm run test:size        # builds, then checks the download size against its budgets
+npm run test:lighthouse  # builds, then checks the Lighthouse scores
+npm run test:visual      # screenshot tests (see below: on a computer, only for comparing your own changes)
 ```
 
 The smoke tests need Playwright's Firefox and WebKit, installed once after `npm install` (and again after Playwright is updated): `npx playwright install firefox webkit`. To run just one browser, add `-- --project=chrome` (or `firefox`, or `webkit`).
@@ -79,7 +82,13 @@ The smoke tests need Playwright's Firefox and WebKit, installed once after `npm 
   - **Browsers:** Chrome (the one installed on your machine), Firefox and WebKit (Safari's engine). WebKit is close to Safari but not the same, so it's still worth a check on a real iPhone now and then.
   - They build the app first and serve it on port 4790.
   - Photos (from Wikimedia) are blocked during the tests. Any other console error fails a test, including a resource that fails to load.
-- **On GitHub:** `.github/workflows/test.yml` runs lint, the unit tests and the smoke tests (in all three browsers) on every push to `main` and every pull request. Results show on the repo's **Actions** tab, and if a smoke test fails, its screenshots and trace are attached to that run.
+- **Size budgets** (`scripts/check-size.mjs`): the main script must stay under 125 KB and everything downloaded when the app opens under 200 KB, gzipped (about 101 KB and 161 KB now). A change that makes the app much bigger fails, so it's noticed; if the growth is intended (a new map, say), raise the budget in that file.
+- **Lighthouse** (`lighthouserc.json`): Google's [Lighthouse](https://developer.chrome.com/docs/lighthouse) loads the built app as a mid-range phone on a slow connection, three times, and the middle result must score at least 90 for Performance and 100 for Accessibility, Best Practices and SEO (now 98, 100, 100, 100). Reports are saved in `.lighthouseci/`, never uploaded.
+- **Screenshot tests** (`e2e/visual.spec.ts`): 17 screens (every tab and quiz in the light theme; four in the dark theme; two at phone size) are compared with saved screenshots in `e2e/screenshots/`, so any change to how the app looks fails until it's checked. The date, the time and the order of questions are fixed, so the screens are the same on every run.
+  - **Where they run:** the saved screenshots only match on the system they were taken on (fonts and drawing differ), so they're taken and compared on GitHub, in [Playwright's Docker image](https://playwright.dev/docs/docker). On a computer, `npm run test:visual` saves its own set the first time (git ignores them) and compares later runs with those, handy for checking a change locally. It needs Playwright's Chromium: `npx playwright install chromium`.
+  - **When a change to the look is intended:** the `visual` check fails on the pull request; its run has the new screenshots and how they differ attached. Run **Actions → Update screenshots → Run workflow** on the pull request's branch: it retakes the screenshots, commits them to the branch (check them in the pull request's **Files** tab), and runs the tests again.
+  - **By hand instead:** a failed `visual` run's attachment (**screenshot-results**) includes, in `e2e/screenshots/`, a screenshot for every screen that didn't have one yet; copying those into the repo and committing them saves them. (Needed when the Update screenshots workflow isn't on `main` yet, since GitHub only offers **Run workflow** for workflows on `main`.)
+- **On GitHub:** `.github/workflows/test.yml` runs on every push to `main` and every pull request, in two checks: `test` (lint, the unit tests, the size budgets, Lighthouse, and the smoke tests in all three browsers) and `visual` (the screenshot tests). Results show on the repo's **Actions** tab, and if a smoke test fails, its screenshots and trace are attached to that run.
 
 ## Dependency updates
 
@@ -88,6 +97,7 @@ The smoke tests need Playwright's Firefox and WebKit, installed once after `npm 
 - For both the npm packages and the actions, minor and patch updates come together in one pull request, and each major version comes in its own, since those are the ones most likely to need changes.
 - Only versions released at least a week earlier are proposed, so a broken or hijacked release is usually pulled before it reaches here.
 - Nothing changes until a pull request is merged. Merge one when its tests pass; if they fail, the update needs changes here first.
+- **Playwright updates** need one change by hand: the Docker image the screenshot tests run in is named with Playwright's version (`mcr.microsoft.com/playwright:v1.65.1-noble`, in `test.yml` and `update-screenshots.yml`), and Dependabot doesn't update it. The `visual` check fails with a message saying so; change the version in both files to match. A new Playwright can draw slightly differently, so the screenshots may need updating too (see above).
 
 Security fixes are separate: with **Dependabot alerts** and **Dependabot security updates** on (in the repo's **Settings → Advanced Security**), known vulnerabilities get their own pull requests straight away.
 

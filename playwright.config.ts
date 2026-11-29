@@ -5,8 +5,20 @@ import { defineConfig, devices } from '@playwright/test'
 // (`npx playwright install firefox webkit`).
 const size = { viewport: { width: 1300, height: 900 } }
 
+// Screenshot tests (e2e/visual.spec.ts) compare screens with saved pictures, which only match on the
+// machine they were taken on: fonts and drawing differ between systems. So they run only when asked
+// (VISUAL=1), and the saved ones are taken on GitHub, in Playwright's Docker image (see README).
+const visual = Boolean(process.env.VISUAL)
+
 export default defineConfig({
   testDir: 'e2e',
+  // Saved screenshots, per system: those from GitHub's Linux are kept in the repo; ones taken on a
+  // computer (e.g. -darwin on a Mac) are only for comparing changes there, and git ignores them.
+  snapshotPathTemplate: '{testDir}/screenshots/{arg}-{platform}{ext}',
+  expect: {
+    // Allow a few pixels of difference (anti-aliasing at the edges of shapes); anything bigger fails.
+    toHaveScreenshot: { maxDiffPixelRatio: 0.001 },
+  },
   timeout: 60_000,
   // One at a time: some tests open two tabs of the app and check how they affect each other.
   workers: 1,
@@ -21,9 +33,14 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome', ...size } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'], ...size } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'], ...size } },
+    ...[
+      { name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome', ...size } },
+      { name: 'firefox', use: { ...devices['Desktop Firefox'], ...size } },
+      { name: 'webkit', use: { ...devices['Desktop Safari'], ...size } },
+    ].map((p) => ({ ...p, testIgnore: 'visual.spec.ts' })),
+    // Playwright's own Chromium, not the installed Chrome: it changes only with Playwright, so the
+    // screenshots don't change whenever Chrome updates itself.
+    ...(visual ? [{ name: 'visual', testMatch: 'visual.spec.ts', use: { ...devices['Desktop Chrome'], ...size } }] : []),
   ],
   // Always a fresh build, on a port of its own, so the tests never run against an old build.
   webServer: {
