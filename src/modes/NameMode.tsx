@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { useDataset, type LoadedDataset } from '../datasets/dataset'
+import { inSentence, useDataset, type LoadedDataset } from '../datasets/dataset'
 import type { Place } from '../datasets/types'
 import { MapView } from '../map/MapView'
 import { playSound } from '../lib/sound'
@@ -219,7 +219,7 @@ function NameGame({
             <span className="ask">
               {ask === 'capital' ? (
                 <>
-                  What's the capital of <strong>{ds.byId[current].name}</strong>?
+                  What's the capital of <strong>{inSentence(ds.byId[current])}</strong>?
                 </>
               ) : (
                 <>

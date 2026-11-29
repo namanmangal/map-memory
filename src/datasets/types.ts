@@ -6,6 +6,8 @@ export type Place = {
   /** Must match the feature id in the map topology */
   id: string
   name: string
+  /** The name as it reads inside a sentence, when that's different: e.g. "the Northwest Territories" */
+  nameInSentence?: string
   /** Short code shown as a map label, e.g. "TX" or "FRA" */
   code: string
   capital?: string

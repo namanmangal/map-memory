@@ -4,6 +4,9 @@ import type { DatasetConfig, Place, PlaceImage } from './types'
 
 export const ALL_GROUPS = 'All'
 
+/** A place's name for use inside a sentence ("Click on the Northwest Territories"); headings and lists use `name`. */
+export const inSentence = (place: Place) => place.nameInSentence ?? place.name
+
 export type LoadedDataset = {
   config: DatasetConfig
   places: Place[]

@@ -3,8 +3,14 @@ import { levenshtein, normalize } from './util'
 
 export type Check = 'right' | 'typo' | 'wrong'
 
-/** "St. Paul" and "Saint Paul" count as the same answer. */
-export const canonical = (text: string) => normalize(text).replace(/\bst\b/g, 'saint')
+/**
+ * "St. Paul" and "Saint Paul" count as the same answer, and so do "the Northwest Territories" and
+ * "Northwest Territories".
+ */
+export const canonical = (text: string) =>
+  normalize(text)
+    .replace(/\bst\b/g, 'saint')
+    .replace(/^the /, '')
 
 /**
  * Exact (ignoring case, punctuation and "St."/"Saint") is right; one letter off is a forgiven typo

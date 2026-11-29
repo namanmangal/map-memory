@@ -1,6 +1,15 @@
 # Map Memory
 
-A web app for learning maps, starting with the 50 US states.
+A web app for learning maps: the 50 US states, and Canada's 10 provinces and 3 territories.
+
+## Maps
+
+Pick the map at the top, next to the title. Every mode works on both, and each map keeps its own progress, best scores, history and daily challenge.
+
+- **US States:** the 50 states, in four regions (Northeast, Midwest, South, West), with Alaska and Hawaii moved beside the West when it's zoomed in.
+- **Canada:** the 10 provinces and 3 territories, in four regions (Atlantic, Central, Western, Northern), drawn with Statistics Canada's projection. Prince Edward Island, too small to click on the full map, has a box beside it.
+
+The modes below describe the US map; on Canada, read "province or territory" for "state".
 
 ## Modes
 
@@ -73,18 +82,19 @@ The smoke tests need Playwright's Firefox and WebKit, installed once after `npm 
   - the daily challenge's picks, streaks and dates
   - typed-answer matching
   - the Neighbors quiz's rules (typed neighbors, and the names offered to choose from)
-  - the map's state borders, against known facts (Missouri's eight neighbors, Four Corners, Michigan)
+  - each map's borders, against known facts (Missouri's eight neighbors, Four Corners in both countries, borders across water)
+  - each map's data: a shape for every place, every capital inside its place, a credit and license for every photo, and a source for every fun fact
   - answer sounds staying silent, without errors, when the browser won't start audio
   - saved progress, run against an in-memory IndexedDB: saving and reloading, best scores, the daily challenge's rules (first result wins, takeovers), reset, moving old localStorage progress, and working without IndexedDB
-- **Smoke tests** (`e2e/`) play through the main flows in the built app: every tab, Explore's details, each quiz (including a perfect Neighbors run, and checks that its map shows only the states named), the daily challenge (reload, finish, share or copy by hand, reset), and two open tabs (taking over a daily challenge, progress showing in the other tab).
+- **Smoke tests** (`e2e/`) play through the main flows in the built app: every tab, Explore's details, each quiz (including a perfect Neighbors run, and checks that its map shows only the states named), switching to Canada and back, the daily challenge (reload, finish, share or copy by hand, reset), and two open tabs (taking over a daily challenge, progress showing in the other tab).
   - **Accessibility:** every tab, each quiz in each answer style, and the result screens are scanned with [axe](https://github.com/dequelabs/axe-core) against WCAG 2.1 A and AA, in both themes. Any problem (low contrast, a missing label, and so on) fails the test and names the element.
   - **Install and offline:** the manifest and icons, playing offline after a first visit, and a new version (the notice, Later, and Reload switching to it).
   - **Browsers:** Chrome (the one installed on your machine), Firefox and WebKit (Safari's engine). WebKit is close to Safari but not the same, so it's still worth a check on a real iPhone now and then.
   - They build the app first and serve it on port 4790.
   - Photos (from Wikimedia) are blocked during the tests. Any other console error fails a test, including a resource that fails to load.
-- **Size budgets** (`scripts/check-size.mjs`): the main script must stay under 125 KB and everything downloaded when the app opens under 200 KB, gzipped (about 101 KB and 161 KB now). A change that makes the app much bigger fails, so it's noticed; if the growth is intended (a new map, say), raise the budget in that file.
+- **Size budgets** (`scripts/check-size.mjs`): the main script must stay under 125 KB and everything downloaded on a first visit (every map, since the offline copy saves them all) under 240 KB, gzipped (about 102 KB and 195 KB now). A change that makes the app much bigger fails, so it's noticed; if the growth is intended (a new map, say), raise the budget in that file.
 - **Lighthouse** (`lighthouserc.json`): Google's [Lighthouse](https://developer.chrome.com/docs/lighthouse) loads the built app as a mid-range phone on a slow connection, three times, and the middle result must score at least 90 for Performance and 100 for Accessibility, Best Practices and SEO (now 98, 100, 100, 100). Reports are saved in `.lighthouseci/`, never uploaded.
-- **Screenshot tests** (`e2e/visual.spec.ts`): 17 screens (every tab and quiz in the light theme; four in the dark theme; two at phone size) are compared with saved screenshots in `e2e/screenshots/`, so any change to how the app looks fails until it's checked. The date, the time and the order of questions are fixed, so the screens are the same on every run. They use Liberation Sans (shaped like Arial) instead of the system font, which in Playwright's Docker image has no bold.
+- **Screenshot tests** (`e2e/visual.spec.ts`): 20 screens (every tab and quiz in the light theme, and Canada with and without a province selected; five in the dark theme; two at phone size) are compared with saved screenshots in `e2e/screenshots/`, so any change to how the app looks fails until it's checked. The date, the time and the order of questions are fixed, so the screens are the same on every run. They use Liberation Sans (shaped like Arial) instead of the system font, which in Playwright's Docker image has no bold.
   - **Where they run:** the saved screenshots only match on the system they were taken on (fonts and drawing differ), so they're taken and compared on GitHub, in [Playwright's Docker image](https://playwright.dev/docs/docker). On a computer, `npm run test:visual` saves its own set the first time (git ignores them) and compares later runs with those, handy for checking a change locally. It needs Playwright's Chromium: `npx playwright install chromium`.
   - **When a change to the look is intended:** the `visual` check fails on the pull request; its run has the new screenshots and how they differ attached. Run **Actions → Update screenshots → Run workflow** on the pull request's branch: it retakes the screenshots, commits them to the branch (check them in the pull request's **Files** tab), and runs the tests again.
   - **By hand instead:** a failed `visual` run's attachment (**screenshot-results**) includes, in `e2e/screenshots/`, a screenshot for every screen that didn't have one yet; copying those into the repo and committing them saves them. (Needed when the Update screenshots workflow isn't on `main` yet, since GitHub only offers **Run workflow** for workflows on `main`.)
@@ -103,11 +113,14 @@ Security fixes are separate: with **Dependabot alerts** and **Dependabot securit
 
 ## Adding another map (e.g. world countries)
 
+`src/datasets/canada/` is the simplest example to copy: a map drawn with a projection at load time, with its own shapes file.
+
 Each map is a self-contained dataset under `src/datasets/<id>/`, registered in `src/datasets/registry.ts`. A map picker appears once there's more than one. Shapes, places and photos load only when that map is opened.
 
 - **`places.json`** lists the places:
   - `id` must match the feature id in the map file.
   - `name`, `code` and `group` (region or continent) are required.
+  - `nameInSentence` is optional, for names that read differently inside a sentence: e.g. `"the Northwest Territories"`, so quizzes say "Click on the Northwest Territories". Typed answers are accepted with or without a leading "the".
   - `capital` and `capitalLocation` (`[longitude, latitude]`) are optional.
   - `facts` is an optional object of extras shown in Explore, label to value, in order: e.g. `{ "Nickname": "Lone Star State", "Statehood": "1845" }`.
   - `funFacts` is an optional list of `{ text, source }` trivia for Explore's "Did you know?" section, where `source` is the page the fact was checked against.
@@ -124,16 +137,28 @@ Each map is a self-contained dataset under `src/datasets/<id>/`, registered in `
 
 ## Data sources
 
+### US States
+
+- **Shapes** come from [us-atlas](https://github.com/topojson/us-atlas) (US Census Bureau boundaries).
 - **State facts** (capital, largest city, statehood, nickname) were checked against Wikipedia's US state lists.
 - **State flowers and birds** were checked against Wikipedia and [50states.com](https://www.50states.com/).
 - **Fun facts** (three per state) were each checked against the Wikipedia article they link to.
 - **Capital locations** come from Wikidata, and each was confirmed to fall inside its state.
 
+### Canada
+
+- **Shapes** come from [Natural Earth](https://www.naturalearthdata.com/)'s 1:10m provinces (public domain). Canada's largest lakes (the Great Lakes, Great Bear, Great Slave and Winnipeg) are cut out using Natural Earth's lakes, islands under 100 km² are left out, and the result is simplified with [mapshaper](https://github.com/mbloch/mapshaper) to 8% of its points (about 28 KB gzipped).
+- **Facts** (capital, largest city, year joined Confederation) were checked against each province's and territory's Wikipedia article.
+- **Flowers and birds** were checked against Wikipedia's [list of provincial and territorial symbols](https://en.wikipedia.org/wiki/List_of_Canadian_provincial_and_territorial_symbols). New Brunswick's purple violet is *Viola cucullata*, as its own articles say (the list links a different species).
+- **Fun facts** (three per place) were each checked against the Wikipedia article they link to.
+- **Capital locations** come from Wikidata. Each falls inside its province or territory, except that Halifax and Victoria, on the coast, are within a few kilometres of it at this map's level of detail.
+
 ## Photos
 
 All photos are freely licensed images from [Wikimedia Commons](https://commons.wikimedia.org/), linked rather than bundled. Each photo's photographer and license are shown with it, as the licenses require.
 
-- **Flags:** each state's official flag image on Wikidata. All are public domain or free use.
-- **Birds and flowers:** the photos from each state's row in Wikipedia's [state bird](https://en.wikipedia.org/wiki/List_of_U.S._state_birds) and [state flower](https://en.wikipedia.org/wiki/List_of_U.S._state_and_territory_flowers) lists, or the species' own article where that photo was too small or uncredited.
-- **Landmarks:** each one is confirmed on Wikidata to be located in its state.
+- **Flags:** each state's, province's or territory's official flag image, as used on Wikipedia. All are public domain or free use.
+- **Birds and flowers (US):** the photos from each state's row in Wikipedia's [state bird](https://en.wikipedia.org/wiki/List_of_U.S._state_birds) and [state flower](https://en.wikipedia.org/wiki/List_of_U.S._state_and_territory_flowers) lists, or the species' own article where that photo was too small or uncredited.
+- **Birds and flowers (Canada):** the main photo of each species' Wikipedia article, or, where that photo was too small, uncredited or not a clear view of the species, a Wikidata or Commons "quality image" instead.
+- **Landmarks:** each one is confirmed on Wikidata to be located in its state, province or territory.
 - **Image sizes:** photos load at Wikimedia's standard thumbnail sizes, which Wikimedia allows sites to link to directly.

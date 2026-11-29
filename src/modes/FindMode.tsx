@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useDataset } from '../datasets/dataset'
+import { inSentence, useDataset } from '../datasets/dataset'
 import { MapView } from '../map/MapView'
 import { playSound } from '../lib/sound'
 import { shuffle } from '../lib/util'
@@ -143,7 +143,7 @@ export function FindGame({
                 </>
               ) : (
                 <>
-                  Click on <strong>{ds.byId[current].name}</strong>
+                  Click on <strong>{inSentence(ds.byId[current])}</strong>
                 </>
               )}
             </span>
@@ -151,8 +151,8 @@ export function FindGame({
               {wrongId &&
                 !revealed &&
                 (ask === 'capital'
-                  ? `That's ${ds.byId[wrongId].name} — its capital is ${ds.byId[wrongId].capital}`
-                  : `That's ${ds.byId[wrongId].name}`)}
+                  ? `That's ${inSentence(ds.byId[wrongId])} — its capital is ${ds.byId[wrongId].capital}`
+                  : `That's ${inSentence(ds.byId[wrongId])}`)}
               {revealed && `It's flashing — click it to continue`}
               {!wrongId && !revealed && mistakes > 0 && `${MAX_ATTEMPTS - mistakes} ${MAX_ATTEMPTS - mistakes === 1 ? 'try' : 'tries'} left`}
             </span>
@@ -173,7 +173,7 @@ export function FindGame({
         // Keyboard buttons only while a question is live: unanswered states, or just the answer once revealed.
         canPick={(id) => live && !finish && !!current && !results[id] && (!revealed || id === current)}
         // Names would give the answer away, so only states already found are named.
-        ariaLabelFor={(id) => (results[id] ? `${ds.byId[id].name} (found)` : 'Unanswered state')}
+        ariaLabelFor={(id) => (results[id] ? `${ds.byId[id].name} (found)` : `Unanswered ${ds.config.noun.one}`)}
       />
       <ResultLegend />
       {finish && <Summary ids={ids} results={results} finish={finish} onRestart={onRestart} />}

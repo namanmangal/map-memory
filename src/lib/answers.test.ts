@@ -15,6 +15,11 @@ describe('checkTyped', () => {
     expect(checkTyped('saint paul', 'St. Paul', others)).toBe('right')
   })
 
+  it('accepts a name with or without a leading "the"', () => {
+    expect(checkTyped('the Northwest Territories', 'Northwest Territories', others)).toBe('right')
+    expect(checkTyped('northwest territories', 'Northwest Territories', others)).toBe('right')
+  })
+
   it('accepts the code only when it is offered', () => {
     expect(checkTyped('tx', 'Texas', others, 'TX')).toBe('right')
     expect(checkTyped('tx', 'Texas', others)).toBe('wrong')

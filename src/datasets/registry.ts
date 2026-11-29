@@ -1,8 +1,9 @@
 import type { DatasetConfig } from './types'
+import canada from './canada'
 import usStates from './us-states'
 
 /**
- * Every map the app can teach. Configs are tiny; the shapes and place data
- * load lazily when a dataset is opened. Add e.g. `world-countries` here later.
+ * Every map the app can teach, in the order of the map picker; the first opens by default. Configs are
+ * tiny; the shapes and place data load lazily when a dataset is opened.
  */
-export const DATASETS: DatasetConfig[] = [usStates]
+export const DATASETS: DatasetConfig[] = [usStates, canada]
