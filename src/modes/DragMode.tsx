@@ -97,16 +97,18 @@ function DragGame({ ids, focusIds, bestKey, onRestart, active: tabActive, autoSt
     setDrag(d)
   }
 
-  // Pausing (including by leaving the window mid-drag) or switching tabs drops whatever name is being dragged.
+  // Pausing (including by leaving the window mid-drag) or switching tabs drops whatever name is being
+  // dragged: as soon as it happens, while rendering (React's pattern for reacting to a change), not in an
+  // effect after it. The drag ref is cleared by the drag effect's cleanup below, once the drag is gone.
   const halted = paused || !tabActive
-  useEffect(() => {
-    if (!halted) return
-    // Clear the ref too (via updateDrag): a stale one would make startDrag refuse every later drag.
-    updateDrag(null)
-    setOverId(null)
-    // updateDrag only touches a ref and state setter, so it's safe to leave out of the deps.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [halted])
+  const [wasHalted, setWasHalted] = useState(halted)
+  if (halted !== wasHalted) {
+    setWasHalted(halted)
+    if (halted) {
+      setDrag(null)
+      setOverId(null)
+    }
+  }
 
   useEffect(() => {
     if (!dragging) return
@@ -140,6 +142,8 @@ function DragGame({ ids, focusIds, bestKey, onRestart, active: tabActive, autoSt
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', cancel)
+      // The drag has ended (or the quiz paused mid-drag): a stale ref would make startDrag refuse every later drag.
+      dragRef.current = null
     }
   }, [dragging])
 

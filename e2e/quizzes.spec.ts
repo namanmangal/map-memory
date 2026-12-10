@@ -57,6 +57,38 @@ test('Drag & drop: tapping a name then its state places it', async ({ page }) =>
   await expect(page.locator(`${drag} .tray .chip`, { hasText: name })).toHaveCount(0)
 })
 
+test('Drag & drop: leaving the window mid-drag drops the name, and dragging works again after resuming', async ({ page }) => {
+  await openApp(page)
+  await openTab(page, 'Drag & drop')
+  const drag = '#panel-drag'
+  await page.locator(`${drag} button.start`).click()
+  const chip = page.locator(`${drag} .tray .chip`, { hasText: /^Texas$/ })
+  // Texas is near the end of the list of names, which scrolls inside its box
+  await chip.scrollIntoViewIfNeeded()
+  const from = (await chip.boundingBox())!
+  const texas = (await page.locator(`${drag} path.place[data-place-id="48"]`).boundingBox())!
+
+  // Start dragging, then leave the window: the quiz pauses and the dragged name is dropped
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x - 40, from.y + 40, { steps: 5 })
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+  await expect(page.locator(`${drag} .prompt`)).toContainText('Paused')
+  await page.mouse.up()
+
+  // After resuming, a whole drag onto the state still places it (the list of names comes back
+  // scrolled to the top, so find Texas again)
+  await page.getByRole('button', { name: 'Resume quiz' }).click()
+  await chip.scrollIntoViewIfNeeded()
+  const again = (await chip.boundingBox())!
+  await page.mouse.move(again.x + again.width / 2, again.y + again.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(texas.x + texas.width / 2, texas.y + texas.height / 2, { steps: 10 })
+  await page.mouse.up()
+  await expect(page.locator(`${drag} .prompt .muted`)).toHaveText('1 of 50 placed')
+  await expect(chip).toHaveCount(0)
+})
+
 test('Shapes: naming the outline, typed or chosen, moves on', async ({ page }) => {
   await openApp(page)
   await openTab(page, 'Shapes')

@@ -31,7 +31,8 @@ jobs:
       - run: npm test
 
       # Size budgets and Lighthouse scores, on a build of the app (see scripts/check-size.mjs and
-      # lighthouserc.json). Lighthouse runs three times and uses the middle result, as scores vary a little.
+      # lighthouserc.json). Lighthouse runs five times and uses the middle result: on GitHub's shared
+      # machines a single run can score far lower when the machine is busy (79 and 97 on the same build).
       - run: npm run build
       - run: node scripts/check-size.mjs
       - run: npx lhci autorun
@@ -45,12 +46,17 @@ jobs:
       # Runs in all three browsers (see playwright.config.ts).
       - run: npm run test:smoke
 
-      # On failure, keep Playwright's record of what happened (traces, screenshots) for a week.
+      # On failure, keep Playwright's record of what happened (traces, screenshots) and Lighthouse's
+      # reports (open one in a browser to see what was slow) for a week. .lighthouseci starts with a dot,
+      # which the upload skips unless asked.
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-results
-          path: test-results
+          path: |
+            test-results
+            .lighthouseci
+          include-hidden-files: true
           retention-days: 7
 
   # Screenshot tests (e2e/visual.spec.ts), in Playwright's Docker image: the saved screenshots were taken
