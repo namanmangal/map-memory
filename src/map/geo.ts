@@ -58,6 +58,11 @@ export function buildMap(config: DatasetConfig, topology: Topology, places: Plac
     if (!known.has(id)) return
     neighborIds[id] = [...new Set(adjacent.map((j) => geometryIds[j]).filter((n) => known.has(n) && n !== id))]
   })
+  for (const [a, b] of config.extraBorders ?? []) {
+    if (!known.has(a) || !known.has(b)) continue
+    if (!neighborIds[a].includes(b)) neighborIds[a].push(b)
+    if (!neighborIds[b].includes(a)) neighborIds[b].push(a)
+  }
 
   const layout = config.callouts
   const callouts: Callout[] = layout

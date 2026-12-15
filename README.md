@@ -1,15 +1,17 @@
 # Map Memory
 
-A web app for learning maps: the 50 US states, and Canada's 10 provinces and 3 territories.
+A web app for learning maps of North America: the 50 US states, Canada's 10 provinces and 3 territories, and Mexico's 31 states and Mexico City.
 
 ## Maps
 
-Pick the map at the top, next to the title. Every mode works on both, and each map keeps its own progress, best scores, history and daily challenge.
+Pick the map at the top, next to the title. Every mode works on all three, and each map keeps its own progress, best scores, history and daily challenge.
 
 - **US States:** the 50 states, in four regions (Northeast, Midwest, South, West), with Alaska and Hawaii moved beside the West when it's zoomed in.
 - **Canada:** the 10 provinces and 3 territories, in four regions (Atlantic, Central, Western, Northern), drawn with Statistics Canada's projection. Prince Edward Island, too small to click on the full map, has a box beside it.
 
-The modes below describe the US map; on Canada, read "province or territory" for "state".
+- **Mexico:** the 31 states and Mexico City, in five regions (Northwest, Northeast, West, Center, South and Southeast), drawn with INEGI's projection. The quizzes call all 32 "federal entities", Mexico's official term (*entidades federativas*), since Mexico City is not a state. It has no separate capital, so the Capitals quiz leaves it out. Names follow English Wikipedia (Michoacán, Nuevo León, State of Mexico), and typed answers work without the accents. Mexico City, Tlaxcala and Morelos, too small to click on the full map, have boxes beside it. Mexico has no official regions; these five follow common usage.
+
+The modes below describe the US map; on Canada, read "province or territory" for "state", and on Mexico, "federal entity".
 
 ## Modes
 
@@ -82,19 +84,19 @@ The smoke tests need Playwright's Firefox and WebKit, installed once after `npm 
   - the daily challenge's picks, streaks and dates
   - typed-answer matching
   - the Neighbors quiz's rules (typed neighbors, and the names offered to choose from)
-  - each map's borders, against known facts (Missouri's eight neighbors, Four Corners in both countries, borders across water)
+  - each map's borders, against known facts and each state's Wikipedia article (Missouri's eight neighbors, Four Corners in the US and Canada, borders across water, Mexico City's two neighbors)
   - each map's data: a shape for every place, every capital inside its place, a credit and license for every photo, and a source for every fun fact
   - answer sounds staying silent, without errors, when the browser won't start audio
   - saved progress, run against an in-memory IndexedDB: saving and reloading, best scores, the daily challenge's rules (first result wins, takeovers), reset, moving old localStorage progress, and working without IndexedDB
-- **Smoke tests** (`e2e/`) play through the main flows in the built app: every tab, Explore's details, each quiz (including a perfect Neighbors run, and checks that its map shows only the states named), switching to Canada and back, the daily challenge (reload, finish, share or copy by hand, reset), and two open tabs (taking over a daily challenge, progress showing in the other tab).
+- **Smoke tests** (`e2e/`) play through the main flows in the built app: every tab, Explore's details, each quiz (including a perfect Neighbors run, and checks that its map shows only the states named), switching to Canada and back, Mexico (a perfect Find it run, the click boxes, and "the State of Mexico" in a sentence), the daily challenge (reload, finish, share or copy by hand, reset), and two open tabs (taking over a daily challenge, progress showing in the other tab).
   - **Accessibility:** every tab, each quiz in each answer style, and the result screens are scanned with [axe](https://github.com/dequelabs/axe-core) against WCAG 2.1 A and AA, in both themes. Any problem (low contrast, a missing label, and so on) fails the test and names the element.
   - **Install and offline:** the manifest and icons, playing offline after a first visit, and a new version (the notice, Later, and Reload switching to it).
   - **Browsers:** Chrome (the one installed on your machine), Firefox and WebKit (Safari's engine). WebKit is close to Safari but not the same, so it's still worth a check on a real iPhone now and then.
   - They build the app first and serve it on port 4790.
   - Photos (from Wikimedia) are blocked during the tests. Any other console error fails a test, including a resource that fails to load.
-- **Size budgets** (`scripts/check-size.mjs`): the main script must stay under 125 KB and everything downloaded on a first visit (every map, since the offline copy saves them all) under 240 KB, gzipped (about 102 KB and 195 KB now). A change that makes the app much bigger fails, so it's noticed; if the growth is intended (a new map, say), raise the budget in that file.
+- **Size budgets** (`scripts/check-size.mjs`): the main script must stay under 125 KB and everything downloaded on a first visit (every map, since the offline copy saves them all) under 265 KB, gzipped (about 102 KB and 221 KB now). A change that makes the app much bigger fails, so it's noticed; if the growth is intended (a new map, say), raise the budget in that file.
 - **Lighthouse** (`lighthouserc.json`): Google's [Lighthouse](https://developer.chrome.com/docs/lighthouse) loads the built app as a mid-range phone on a slow connection, five times, and the middle result must score at least 90 for Performance and 100 for Accessibility, Best Practices and SEO (now 98, 100, 100, 100). Reports are saved in `.lighthouseci/`, never sent to Lighthouse's public report server; when the check fails on GitHub, they're attached to the run (open one in a browser to see what was slow). Five runs, not one, because GitHub's shared machines sometimes run slowly: one build scored 79, 81 and 97 there, and 98 every time on a computer.
-- **Screenshot tests** (`e2e/visual.spec.ts`): 20 screens (every tab and quiz in the light theme, and Canada with and without a province selected; five in the dark theme; two at phone size) are compared with saved screenshots in `e2e/screenshots/`, so any change to how the app looks fails until it's checked. The date, the time and the order of questions are fixed, so the screens are the same on every run. They use Liberation Sans (shaped like Arial) instead of the system font, which in Playwright's Docker image has no bold.
+- **Screenshot tests** (`e2e/visual.spec.ts`): 23 screens (every tab and quiz in the light theme, and Canada and Mexico each with and without a place selected; six in the dark theme; two at phone size) are compared with saved screenshots in `e2e/screenshots/`, so any change to how the app looks fails until it's checked. The date, the time and the order of questions are fixed, so the screens are the same on every run. They use Liberation Sans (shaped like Arial) instead of the system font, which in Playwright's Docker image has no bold.
   - **Where they run:** the saved screenshots only match on the system they were taken on (fonts and drawing differ), so they're taken and compared on GitHub, in [Playwright's Docker image](https://playwright.dev/docs/docker). On a computer, `npm run test:visual` saves its own set the first time (git ignores them) and compares later runs with those, handy for checking a change locally. It needs Playwright's Chromium: `npx playwright install chromium`.
   - **When a change to the look is intended:** the `visual` check fails on the pull request; its run has the new screenshots and how they differ attached. Run **Actions → Update screenshots → Run workflow** on the pull request's branch: it retakes the screenshots, commits them to the branch (check them in the pull request's **Files** tab), and runs the tests again.
   - **By hand instead:** a failed `visual` run's attachment (**screenshot-results**) includes, in `e2e/screenshots/`, a screenshot for every screen that didn't have one yet; copying those into the repo and committing them saves them. (Needed when the Update screenshots workflow isn't on `main` yet, since GitHub only offers **Run workflow** for workflows on `main`.)
@@ -133,6 +135,7 @@ Each map is a self-contained dataset under `src/datasets/<id>/`, registered in `
   - `labelOverrides`, for label positions the geometric center gets wrong
   - `callouts`, for clickable boxes beside places too small to click
   - `insets`, for places drawn away from their region, like Alaska and Hawaii, which move next to it when the region is zoomed
+  - `extraBorders`, for borders the shapes shrink to a single point at the map's level of detail, which would otherwise count as corners (each confirmed by a source)
 - **`images.json`** (optional, via `loadImages`): photos per place id. Each entry has a caption, image links, the credit and license, and source links. If it fails to load, the map still works without photos.
 
 ## Data sources
@@ -151,7 +154,14 @@ Each map is a self-contained dataset under `src/datasets/<id>/`, registered in `
 - **Facts** (capital, largest city, year joined Confederation) were checked against each province's and territory's Wikipedia article.
 - **Flowers and birds** were checked against Wikipedia's [list of provincial and territorial symbols](https://en.wikipedia.org/wiki/List_of_Canadian_provincial_and_territorial_symbols). New Brunswick's purple violet is *Viola cucullata*, as its own articles say (the list links a different species).
 - **Fun facts** (three per place) were each checked against the Wikipedia article they link to.
-- **Capital locations** come from Wikidata. Each falls inside its province or territory, except that Halifax and Victoria, on the coast, are within a few kilometres of it at this map's level of detail.
+- **Capital locations** come from Wikidata. Each falls inside its province or territory, except that Halifax and Victoria, on the coast, are within a few kilometers of it at this map's level of detail.
+
+### Mexico
+
+- **Shapes** come from Natural Earth's 1:10m states (public domain), with Lake Chapala cut out, islands under 50 km² and two remote island groups (the Revillagigedo Islands, 700 km out in the Pacific, and Guadalupe Island) left out, simplified to 10% of their points (about 9 KB gzipped). At this level of detail two short borders, Zacatecas–Nuevo León and Zacatecas–Guanajuato, shrink to a single point; both states' Wikipedia articles confirm each, so the map lists them as borders (`extraBorders`).
+- **Facts** (capital, statehood, 2020 census population, area) were checked against each state's Wikipedia article. Largest cities are left out: Mexican sources often mix up cities and municipalities.
+- **Fun facts** (three per state) were each checked against the Wikipedia article they link to.
+- **Capital locations** come from Wikidata, and each falls inside its state.
 
 ## Photos
 
@@ -160,5 +170,6 @@ All photos are freely licensed images from [Wikimedia Commons](https://commons.w
 - **Flags:** each state's, province's or territory's official flag image, as used on Wikipedia. All are public domain or free use.
 - **Birds and flowers (US):** the photos from each state's row in Wikipedia's [state bird](https://en.wikipedia.org/wiki/List_of_U.S._state_birds) and [state flower](https://en.wikipedia.org/wiki/List_of_U.S._state_and_territory_flowers) lists, or the species' own article where that photo was too small or uncredited.
 - **Birds and flowers (Canada):** the main photo of each species' Wikipedia article, or, where that photo was too small, uncredited or not a clear view of the species, a Wikidata or Commons "quality image" instead.
-- **Landmarks:** each one is confirmed on Wikidata to be located in its state, province or territory.
+- **Mexico:** most states have no official flag, flower or bird, so each has its coat of arms (from its Wikipedia article), a landmark, a natural site, and a traditional food or craft whose Wikipedia article ties it to the state (cochinita pibil in Yucatán, nachos in Coahuila, alebrijes in Mexico City). For four states English Wikipedia documents no food or craft tied to them, so they have a second site instead: Baja California Sur (Isla Espíritu Santo), Quintana Roo (Cozumel), Tamaulipas (El Zacatón) and Zacatecas (its cathedral).
+- **Landmarks and natural sites:** each one is confirmed on Wikidata to be located in its state, province or territory.
 - **Image sizes:** photos load at Wikimedia's standard thumbnail sizes, which Wikimedia allows sites to link to directly.
