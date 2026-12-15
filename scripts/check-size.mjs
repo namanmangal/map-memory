@@ -12,8 +12,8 @@ const BUDGETS = {
   // The app's own code plus React and the other libraries, in one file
   'Main script': 125 * KB,
   // Everything downloaded on a first visit: every script and style, including every map's shapes and
-  // data (the offline copy saves them all). Raised from 200 KB for the Canada map.
-  'All scripts and styles': 240 * KB,
+  // data (the offline copy saves them all). Raised from 200 KB to 240 KB for the Canada map, and to 265 KB for Mexico.
+  'All scripts and styles': 265 * KB,
 }
 
 const dist = new URL('../dist/', import.meta.url)

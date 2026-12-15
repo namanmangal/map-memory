@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { clickState, expect, openApp, openTab, test } from './fixtures'
 
-const canada: { id: string; name: string }[] = JSON.parse(
-  readFileSync(new URL('../src/datasets/canada/places.json', import.meta.url), 'utf8'),
-)
+const placesOf = (map: string): { id: string; name: string; nameInSentence?: string }[] =>
+  JSON.parse(readFileSync(new URL(`../src/datasets/${map}/places.json`, import.meta.url), 'utf8'))
+const canada = placesOf('canada')
+const mexico = placesOf('mexico')
 
 test('every tab opens', async ({ page }) => {
   await openApp(page)
@@ -53,14 +54,18 @@ test('Canada: switching maps, a province in Explore, a quiz question, and back t
   await expect(info).toContainText('White trillium')
   await expect(page.locator('#panel-explore .fun-facts li')).toHaveCount(3)
 
-  // Find it asks about the 13 provinces and territories
+  // Find it asks about the 13 provinces and territories: answering all of them means the Northwest
+  // Territories comes up every run, named as it reads in a sentence ("the Northwest Territories")
   await openTab(page, 'Find it')
   await page.locator('#panel-find button.start').click()
   await expect(page.locator('#panel-find .prompt .muted')).toHaveText('1 of 13')
-  const asked = await page.locator('#panel-find .ask strong').textContent()
-  const ids: Record<string, string> = Object.fromEntries(canada.map((p) => [p.name, p.id]))
-  await clickState(page, '#panel-find', ids[asked!])
-  await expect(page.locator('#panel-find .prompt .muted')).toHaveText('2 of 13')
+  const ids: Record<string, string> = Object.fromEntries(canada.map((p) => [p.nameInSentence ?? p.name, p.id]))
+  for (let i = 0; i < 13; i++) {
+    const asked = (await page.locator('#panel-find .ask strong').textContent())!
+    expect(ids[asked], `a place named "${asked}"`).toBeDefined()
+    await clickState(page, '#panel-find', ids[asked])
+  }
+  await expect(page.locator('#panel-find .summary h2')).toHaveText('Perfect!')
 
   // A name that takes "the" reads that way in a sentence
   await openTab(page, 'Neighbors')
@@ -72,4 +77,36 @@ test('Canada: switching maps, a province in Explore, a quiz question, and back t
 
   await page.getByLabel('Map', { exact: true }).selectOption('us-states')
   await expect(page.locator('#panel-find path.place[data-place-id="06"]')).toBeAttached()
+})
+
+test("Mexico: a state in Explore, a quiz question, Mexico City's click box, and \"the State of Mexico\" in a sentence", async ({ page }) => {
+  await openApp(page)
+  await page.getByLabel('Map', { exact: true }).selectOption('mexico')
+  await expect(page.locator('#panel-explore path.place[data-place-id="OAX"]')).toBeAttached()
+  // Mexico City, Tlaxcala and Morelos are too small to click on the full map: each has a box beside it
+  for (const id of ['CMX', 'TLA', 'MOR']) await expect(page.locator(`#panel-explore .callouts rect[data-place-id="${id}"]`)).toBeAttached()
+  await clickState(page, '#panel-explore', 'OAX')
+  const info = page.locator('#panel-explore .info')
+  await expect(info.locator('h2')).toContainText('Oaxaca')
+  await expect(info).toContainText('Oaxaca City')
+  await expect(page.locator('#panel-explore .fun-facts li')).toHaveCount(3)
+
+  // Find it asks about all 32, and names the State of Mexico with "the"
+  await openTab(page, 'Find it')
+  // Mexico's official term for its 31 states and Mexico City
+  await expect(page.locator('#panel-find .prompt')).toContainText('32 federal entities — ready?')
+  await page.locator('#panel-find button.start').click()
+  await expect(page.locator('#panel-find .prompt .muted')).toHaveText('1 of 32')
+  const ids: Record<string, string> = Object.fromEntries(mexico.map((p) => [p.nameInSentence ?? p.name, p.id]))
+  for (let i = 0; i < 32; i++) {
+    const asked = (await page.locator('#panel-find .ask strong').textContent())!
+    if (asked.includes('State of Mexico')) expect(asked).toBe('the State of Mexico')
+    expect(ids[asked], `a state named "${asked}"`).toBeDefined()
+    await clickState(page, '#panel-find', ids[asked])
+  }
+  await expect(page.locator('#panel-find .summary h2')).toHaveText('Perfect!')
+
+  // The Capitals quiz leaves out Mexico City, which has no separate capital
+  await openTab(page, 'Capitals')
+  await expect(page.locator('#panel-capitals .quiz:visible .toolbar select option').first()).toHaveText('All 31')
 })

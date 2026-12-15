@@ -81,6 +81,12 @@ export type DatasetConfig = {
    * When a zoomed region includes them, they're moved into a corner of the view.
    */
   insets?: string[]
+  /**
+   * Borders the shapes leave out because, at the map's level of detail, the two places only touch at a
+   * point (which counts as a corner, not a border). Each should be one a source confirms, e.g. both
+   * places' Wikipedia articles.
+   */
+  extraBorders?: [string, string][]
   loadTopology: () => Promise<Topology>
   loadPlaces: () => Promise<Place[]>
   /** Photos per place id; optional, and loaded alongside the places */

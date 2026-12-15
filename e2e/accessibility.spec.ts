@@ -35,6 +35,14 @@ for (const theme of ['light', 'dark'] as const) {
       await expectAccessible(page)
     })
 
+    test('Mexico, with a state selected', async ({ page }) => {
+      await openApp(page)
+      await page.getByLabel('Map', { exact: true }).selectOption('mexico')
+      await clickState(page, '#panel-explore', 'YUC')
+      await expect(page.locator('#panel-explore .fun-facts li')).toHaveCount(3)
+      await expectAccessible(page)
+    })
+
     test('Daily: before, during and after', async ({ page }) => {
       await openApp(page)
       await openTab(page, 'Daily')
