@@ -1,17 +1,18 @@
 # Map Memory
 
-A web app for learning maps of North America: the 50 US states, Canada's 10 provinces and 3 territories, and Mexico's 31 states and Mexico City.
+A web app for learning maps: the 50 US states, Canada's 10 provinces and 3 territories, Mexico's 31 states and Mexico City, and India's 28 states and 8 union territories.
 
 ## Maps
 
-Pick the map at the top, next to the title. Every mode works on all three, and each map keeps its own progress, best scores, history and daily challenge.
+Pick the map at the top, next to the title. Every mode works on all four, and each map keeps its own progress, best scores, history and daily challenge.
 
 - **US States:** the 50 states, in four regions (Northeast, Midwest, South, West), with Alaska and Hawaii moved beside the West when it's zoomed in.
 - **Canada:** the 10 provinces and 3 territories, in four regions (Atlantic, Central, Western, Northern), drawn with Statistics Canada's projection. Prince Edward Island, too small to click on the full map, has a box beside it.
 
 - **Mexico:** the 31 states and Mexico City, in five regions (Northwest, Northeast, West, Center, South and Southeast), drawn with INEGI's projection. The quizzes call all 32 "federal entities", Mexico's official term (*entidades federativas*), since Mexico City is not a state. It has no separate capital, so the Capitals quiz leaves it out. Names follow English Wikipedia (Michoacán, Nuevo León, State of Mexico), and typed answers work without the accents. Mexico City, Tlaxcala and Morelos, too small to click on the full map, have boxes beside it. Mexico has no official regions; these five follow common usage.
+- **India:** the 28 states and 8 union territories, in its six zonal regions (Northern, Central, Eastern, Western, Southern, Northeastern; the Andaman and Nicobar Islands and Lakshadweep, in none, are with the Southern one, whose council they're invited to), drawn with India's Lambert conformal conic projection. The borders are India's official ones, as on the Survey of India's maps: Jammu and Kashmir and Ladakh include the areas administered by Pakistan and China that India claims. Punjab and Haryana share a capital, Chandigarh: in the Capitals quiz either one counts (even once it's been answered), and the options never show it twice. Chandigarh itself (a city, with no separate capital) is left out of the Capitals quiz. Six places too small to click on the full map (Chandigarh, Delhi, Goa, Puducherry, Lakshadweep, and Dadra and Nagar Haveli and Daman and Diu) have boxes beside it.
 
-The modes below describe the US map; on Canada, read "province or territory" for "state", and on Mexico, "federal entity".
+The modes below describe the US map; on Canada, read "province or territory" for "state"; on Mexico, "federal entity"; and on India, "state or union territory".
 
 ## Modes
 
@@ -83,20 +84,21 @@ The smoke tests need Playwright's Firefox and WebKit, installed once after `npm 
 - **Unit tests** (`src/**/*.test.ts`) check the app's logic directly:
   - the daily challenge's picks, streaks and dates
   - typed-answer matching
+  - the options in Name it and Capitals (never the same answer twice, as with Punjab's and Haryana's shared capital)
   - the Neighbors quiz's rules (typed neighbors, and the names offered to choose from)
-  - each map's borders, against known facts and each state's Wikipedia article (Missouri's eight neighbors, Four Corners in the US and Canada, borders across water, Mexico City's two neighbors)
+  - each map's borders, against known facts and each state's Wikipedia article (Missouri's eight neighbors, Four Corners in the US and Canada, borders across water, Mexico City's two neighbors, India's 2014 Andhra Pradesh–Telangana line and Puducherry's enclaves)
   - each map's data: a shape for every place, every capital inside its place, a credit and license for every photo, and a source for every fun fact
   - answer sounds staying silent, without errors, when the browser won't start audio
   - saved progress, run against an in-memory IndexedDB: saving and reloading, best scores, the daily challenge's rules (first result wins, takeovers), reset, moving old localStorage progress, and working without IndexedDB
-- **Smoke tests** (`e2e/`) play through the main flows in the built app: every tab, Explore's details, each quiz (including a perfect Neighbors run, and checks that its map shows only the states named), switching to Canada and back, Mexico (a perfect Find it run, the click boxes, and "the State of Mexico" in a sentence), the daily challenge (reload, finish, share or copy by hand, reset), and two open tabs (taking over a daily challenge, progress showing in the other tab).
+- **Smoke tests** (`e2e/`) play through the main flows in the built app: every tab, Explore's details, each quiz (including a perfect Neighbors run, and checks that its map shows only the states named), switching to Canada and back, Mexico (a perfect Find it run, the click boxes, and "the State of Mexico" in a sentence), India (every Find it question, the click boxes, its map credit, and a shared capital in Capitals' On the map), the daily challenge (reload, finish, share or copy by hand, reset), and two open tabs (taking over a daily challenge, progress showing in the other tab).
   - **Accessibility:** every tab, each quiz in each answer style, and the result screens are scanned with [axe](https://github.com/dequelabs/axe-core) against WCAG 2.1 A and AA, in both themes. Any problem (low contrast, a missing label, and so on) fails the test and names the element.
   - **Install and offline:** the manifest and icons, playing offline after a first visit, and a new version (the notice, Later, and Reload switching to it).
   - **Browsers:** Chrome (the one installed on your machine), Firefox and WebKit (Safari's engine). WebKit is close to Safari but not the same, so it's still worth a check on a real iPhone now and then.
   - They build the app first and serve it on port 4790.
   - Photos (from Wikimedia) are blocked during the tests. Any other console error fails a test, including a resource that fails to load.
-- **Size budgets** (`scripts/check-size.mjs`): the main script must stay under 125 KB and everything downloaded on a first visit (every map, since the offline copy saves them all) under 265 KB, gzipped (about 102 KB and 221 KB now). A change that makes the app much bigger fails, so it's noticed; if the growth is intended (a new map, say), raise the budget in that file.
+- **Size budgets** (`scripts/check-size.mjs`): the main script must stay under 125 KB and everything downloaded on a first visit (every map, since the offline copy saves them all) under 310 KB, gzipped (about 103 KB and 258 KB now). A change that makes the app much bigger fails, so it's noticed; if the growth is intended (a new map, say), raise the budget in that file.
 - **Lighthouse** (`lighthouserc.json`): Google's [Lighthouse](https://developer.chrome.com/docs/lighthouse) loads the built app as a mid-range phone on a slow connection, five times, and the middle result must score at least 90 for Performance and 100 for Accessibility, Best Practices and SEO (now 98, 100, 100, 100). Reports are saved in `.lighthouseci/`, never sent to Lighthouse's public report server; when the check fails on GitHub, they're attached to the run (open one in a browser to see what was slow). Five runs, not one, because GitHub's shared machines sometimes run slowly: one build scored 79, 81 and 97 there, and 98 every time on a computer.
-- **Screenshot tests** (`e2e/visual.spec.ts`): 23 screens (every tab and quiz in the light theme, and Canada and Mexico each with and without a place selected; six in the dark theme; two at phone size) are compared with saved screenshots in `e2e/screenshots/`, so any change to how the app looks fails until it's checked. The date, the time and the order of questions are fixed, so the screens are the same on every run. They use Liberation Sans (shaped like Arial) instead of the system font, which in Playwright's Docker image has no bold.
+- **Screenshot tests** (`e2e/visual.spec.ts`): 26 screens (every tab and quiz in the light theme, and Canada, Mexico and India each with and without a place selected; seven in the dark theme; two at phone size) are compared with saved screenshots in `e2e/screenshots/`, so any change to how the app looks fails until it's checked. The date, the time and the order of questions are fixed, so the screens are the same on every run. They use Liberation Sans (shaped like Arial) instead of the system font, which in Playwright's Docker image has no bold.
   - **Where they run:** the saved screenshots only match on the system they were taken on (fonts and drawing differ), so they're taken and compared on GitHub, in [Playwright's Docker image](https://playwright.dev/docs/docker). On a computer, `npm run test:visual` saves its own set the first time (git ignores them) and compares later runs with those, handy for checking a change locally. It needs Playwright's Chromium: `npx playwright install chromium`.
   - **When a change to the look is intended:** the `visual` check fails on the pull request; its run has the new screenshots and how they differ attached. Run **Actions → Update screenshots → Run workflow** on the pull request's branch: it retakes the screenshots, commits them to the branch (check them in the pull request's **Files** tab), and runs the tests again.
   - **By hand instead:** a failed `visual` run's attachment (**screenshot-results**) includes, in `e2e/screenshots/`, a screenshot for every screen that didn't have one yet; copying those into the repo and committing them saves them. (Needed when the Update screenshots workflow isn't on `main` yet, since GitHub only offers **Run workflow** for workflows on `main`.)
@@ -133,10 +135,11 @@ Each map is a self-contained dataset under `src/datasets/<id>/`, registered in `
   - `projection`, or for a pre-projected map like `us-atlas`'s Albers files, `pointProjection` (used to place capitals)
   - `viewBox`
   - `labelOverrides`, for label positions the geometric center gets wrong
-  - `callouts`, for clickable boxes beside places too small to click
+  - `callouts`, for clickable boxes beside places too small to click: one column, or several (India has three, near where its small places are)
   - `insets`, for places drawn away from their region, like Alaska and Hawaii, which move next to it when the region is zoomed
   - `extraBorders`, for borders the shapes shrink to a single point at the map's level of detail, which would otherwise count as corners (each confirmed by a source)
-- **`images.json`** (optional, via `loadImages`): photos per place id. Each entry has a caption, image links, the credit and license, and source links. If it fails to load, the map still works without photos.
+  - `credit`, for map data whose license asks for a credit (shown under the map in Explore)
+- **`images.json`** (optional, via `loadImages`): photos per place id. Each entry has a caption, image links, the credit and license, and source links. Graphics such as flags and emblems set `plain` to be shown whole on a gray tile; dark line art also sets `light` to keep a light tile in the dark theme, where the gray would hide it. If it fails to load, the map still works without photos.
 
 ## Data sources
 
@@ -163,6 +166,14 @@ Each map is a self-contained dataset under `src/datasets/<id>/`, registered in `
 - **Fun facts** (three per state) were each checked against the Wikipedia article they link to.
 - **Capital locations** come from Wikidata, and each falls inside its state.
 
+### India
+
+- **Shapes** come from [DataMeet India](https://projects.datameet.org/maps/states/)'s state boundaries (via [geoBoundaries](https://www.geoboundaries.org/)), licensed [CC BY 2.5 India](https://creativecommons.org/licenses/by/2.5/in/), so the app credits them under the map. They follow India's official boundaries and the 2014 line between Andhra Pradesh and Telangana (Natural Earth's still draws the line from before 2014, with Telangana reaching Odisha). Islands under 1 km² are left out, and each piece of a place is simplified separately, so small ones (Puducherry's enclaves, Lakshadweep's islands) aren't lost (about 20 KB gzipped).
+- **Facts** (capital, statehood, 2011 census population, area) come from Wikipedia's [States and union territories of India](https://en.wikipedia.org/wiki/States_and_union_territories_of_India) table, so they're consistent across places (2011 is India's latest census); capitals use their official names (Sri Vijaya Puram, renamed from Port Blair in 2024, with the old name as a fact), except Pondicherry, which is officially Puducherry but keeps English Wikipedia's name so a capital question doesn't give away the union territory of Puducherry. Second capitals (Jammu, Kargil, Nagpur, Gairsain) are listed as facts.
+- **Birds and flowers** were checked against Wikipedia's [list of Indian state symbols](https://en.wikipedia.org/wiki/List_of_Indian_state_symbols) and each state's symbols article.
+- **Fun facts** (three per place) were each checked against the Wikipedia article they link to.
+- **Capital locations** come from Wikidata; each falls inside its place, except Chandigarh, Punjab's and Haryana's capital, which is next to both.
+
 ## Photos
 
 All photos are freely licensed images from [Wikimedia Commons](https://commons.wikimedia.org/), linked rather than bundled. Each photo's photographer and license are shown with it, as the licenses require.
@@ -171,5 +182,6 @@ All photos are freely licensed images from [Wikimedia Commons](https://commons.w
 - **Birds and flowers (US):** the photos from each state's row in Wikipedia's [state bird](https://en.wikipedia.org/wiki/List_of_U.S._state_birds) and [state flower](https://en.wikipedia.org/wiki/List_of_U.S._state_and_territory_flowers) lists, or the species' own article where that photo was too small or uncredited.
 - **Birds and flowers (Canada):** the main photo of each species' Wikipedia article, or, where that photo was too small, uncredited or not a clear view of the species, a Wikidata or Commons "quality image" instead.
 - **Mexico:** most states have no official flag, flower or bird, so each has its coat of arms (from its Wikipedia article), a landmark, a natural site, and a traditional food or craft whose Wikipedia article ties it to the state (cochinita pibil in Yucatán, nachos in Coahuila, alebrijes in Mexico City). For four states English Wikipedia documents no food or craft tied to them, so they have a second site instead: Baja California Sur (Isla Espíritu Santo), Quintana Roo (Cozumel), Tamaulipas (El Zacatón) and Zacatecas (its cathedral).
+- **India:** each place's emblem or seal (from Wikipedia's state symbols list or the state's emblem article), state bird and state flower (each species' own photo, as the list's photos are sometimes of another species), and a landmark. Where there's no freely licensed emblem (Arunachal Pradesh, Chandigarh, Lakshadweep, Meghalaya, Telangana), no official bird or flower (Dadra and Nagar Haveli and Daman and Diu), or no photo of the flower (the Andaman and Nicobar Islands), there's a second landmark or natural site instead.
 - **Landmarks and natural sites:** each one is confirmed on Wikidata to be located in its state, province or territory.
 - **Image sizes:** photos load at Wikimedia's standard thumbnail sizes, which Wikimedia allows sites to link to directly.

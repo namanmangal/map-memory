@@ -87,9 +87,19 @@ export function FindGame({
     return () => clearInterval(t)
   }, [saving, running])
 
+  // Asked by capital, any place with that capital is right (Chandigarh is Punjab's and Haryana's),
+  // even one already answered.
+  const isRight = (id: string) => !!current && (id === current || (ask === 'capital' && ds.byId[id].capital === ds.byId[current].capital))
+  // Answered places stay clickable if they share their capital with another place in the quiz. Chosen
+  // without looking at the question, so which ones can be clicked doesn't give the answer away; on
+  // any other question, clicking one is a wrong guess like any other.
+  const sharesCapital = (id: string) =>
+    ask === 'capital' && ids.some((other) => other !== id && ds.byId[other].capital === ds.byId[id].capital)
+  const clickable = (id: string) => !results[id] || sharesCapital(id)
+
   const pick = (id: string) => {
-    if (!live || !current || results[id]) return
-    if (id === current) {
+    if (!live || !current || !clickable(id)) return
+    if (isRight(id)) {
       // No chime for clicking the flashing answer after three misses.
       if (!revealed) playSound('correct')
       const result = resultFor(mistakes)
@@ -112,8 +122,9 @@ export function FindGame({
     if (!started) return undefined
     // While paused, keep answered states colored but don't give away the current one.
     if (paused) return results[id]
-    if (results[id]) return results[id]
+    // Before the result, so a wrong click on an answered place (one sharing a capital) flashes too
     if (id === wrongId) return 'wrong'
+    if (results[id]) return results[id]
     if (revealed && id === current) return 'pulse'
     return 'hoverable'
   }
@@ -170,8 +181,8 @@ export function FindGame({
         labelFor={(id) => (results[id] ? ds.byId[id].code : undefined)}
         tooltipFor={(id) => (results[id] ? (ask === 'capital' ? nameAndCapital(id) : ds.byId[id].name) : undefined)}
         onPick={pick}
-        // Keyboard buttons only while a question is live: unanswered states, or just the answer once revealed.
-        canPick={(id) => live && !finish && !!current && !results[id] && (!revealed || id === current)}
+        // Keyboard buttons only while a question is live: clickable states, or just the answer once revealed.
+        canPick={(id) => live && !finish && !!current && clickable(id) && (!revealed || isRight(id))}
         // Names would give the answer away, so only states already found are named.
         ariaLabelFor={(id) => (results[id] ? `${ds.byId[id].name} (found)` : `Unanswered ${ds.config.noun.one}`)}
       />

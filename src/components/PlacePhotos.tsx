@@ -52,7 +52,7 @@ export function PlacePhotos({ images, placeName, title }: { images: PlaceImage[]
                 if (el) thumbRefs.current.set(img.src, el)
                 else thumbRefs.current.delete(img.src)
               }}
-              className={`photo-thumb ${img.plain ? 'plain' : ''}`}
+              className={['photo-thumb', img.plain && 'plain', img.light && 'light'].filter(Boolean).join(' ')}
               onClick={() => setOpenSrc(img.src)}
               aria-label={`${img.kind}: ${img.caption} — open larger ${img.plain ? 'image' : 'photo'}`}
             >
@@ -145,7 +145,7 @@ function Lightbox({
 
   return (
     <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${img.kind}: ${img.caption}`} onClick={onClose}>
-      <figure ref={figureRef} className={img.plain ? 'plain' : undefined} onClick={(e) => e.stopPropagation()}>
+      <figure ref={figureRef} className={[img.plain && 'plain', img.light && 'light'].filter(Boolean).join(' ') || undefined} onClick={(e) => e.stopPropagation()}>
         <button ref={closeRef} className="lightbox-close" onClick={onClose} aria-label="Close">
           ×
         </button>

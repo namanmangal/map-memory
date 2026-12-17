@@ -1,10 +1,10 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { inSentence, useDataset, type LoadedDataset } from '../datasets/dataset'
-import type { Place } from '../datasets/types'
+import { inSentence, useDataset } from '../datasets/dataset'
 import { MapView } from '../map/MapView'
 import { playSound } from '../lib/sound'
 import { canonical, checkTyped } from '../lib/answers'
 import { shuffle } from '../lib/util'
+import { canAsk, choicesFor } from '../lib/choices'
 import { FindGame } from './FindMode'
 import { QuizShell, type Ask, type GameProps, type ModeProps } from './QuizShell'
 import { QuizPaused, QuizStart } from './QuizStart'
@@ -72,36 +72,6 @@ function AskQuiz({ active, ask, shape = false }: ModeProps & { ask: Ask; shape?:
       ))}
     </>
   )
-}
-
-/** Places this quiz can ask about: every place for names, only places with a capital for capitals. */
-const canAsk = (ask: Ask) => (p: Place) => ask === 'name' || Boolean(p.capital)
-
-/**
- * Three wrong options that are easy to confuse with the answer: places bordering it first, then
- * places bordering those, then (for islands, or places with few neighbors) the nearest others.
- * Each tier is shuffled, so the same place gets different options from run to run. Only places the
- * quiz can ask about are candidates, filtered before anything is cut, so there are always three
- * wrong options when the quiz has three other places to offer.
- */
-function choicesFor(ds: LoadedDataset, id: string, ask: Ask): string[] {
-  const askable = (other: string) => other !== id && canAsk(ask)(ds.byId[other])
-  const borders = (ds.neighbors[id] ?? []).filter(askable)
-  const twoAway = [...new Set((ds.neighbors[id] ?? []).flatMap((n) => ds.neighbors[n] ?? []))].filter(
-    (n) => askable(n) && !borders.includes(n),
-  )
-  const byDistance = ds.places
-    .map((p) => p.id)
-    .filter(askable)
-    .sort((a, b) => ds.distance(id, a) - ds.distance(id, b))
-  const picked: string[] = []
-  // The last tier is the rest of the list, nearest first and unshuffled: a final fallback only.
-  for (const tier of [shuffle(borders), shuffle(twoAway), shuffle(byDistance.slice(0, 7)), byDistance]) {
-    for (const other of tier) {
-      if (picked.length < 3 && !picked.includes(other)) picked.push(other)
-    }
-  }
-  return shuffle([id, ...picked])
 }
 
 function NameGame({

@@ -25,7 +25,7 @@ export type GameProps = {
 }
 
 /** What a quiz asks about each place: its name or its capital */
-export type Ask = 'name' | 'capital'
+export type { Ask } from '../lib/choices'
 
 /** Props every tab gets; tabs stay mounted when hidden so switching doesn't lose progress */
 export type ModeProps = {
