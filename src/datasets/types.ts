@@ -44,6 +44,8 @@ export type PlaceImage = {
   article: string
   /** A graphic such as a flag: shown whole on a plain background instead of a blurred photo backdrop */
   plain?: boolean
+  /** Dark artwork on a transparent background (e.g. India's black line emblems): keeps a light tile in the dark theme too */
+  light?: boolean
 }
 
 export type CalloutLayout = {
@@ -75,7 +77,8 @@ export type DatasetConfig = {
   viewBox: string
   /** Hand-tuned label positions where the geometric centroid looks off */
   labelOverrides?: Record<string, [number, number]>
-  callouts?: CalloutLayout
+  /** One column of boxes, or several columns for small places in different parts of the map */
+  callouts?: CalloutLayout | CalloutLayout[]
   /**
    * Places drawn as insets far from their real position (e.g. Alaska, Hawaii).
    * When a zoomed region includes them, they're moved into a corner of the view.
@@ -87,6 +90,8 @@ export type DatasetConfig = {
    * places' Wikipedia articles.
    */
   extraBorders?: [string, string][]
+  /** Credit for the map's shapes, where their license requires one; shown under the map in Explore */
+  credit?: { text: string; url: string; license?: string; licenseUrl?: string }
   loadTopology: () => Promise<Topology>
   loadPlaces: () => Promise<Place[]>
   /** Photos per place id; optional, and loaded alongside the places */

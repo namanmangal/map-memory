@@ -64,17 +64,18 @@ export function buildMap(config: DatasetConfig, topology: Topology, places: Plac
     if (!neighborIds[b].includes(a)) neighborIds[b].push(a)
   }
 
-  const layout = config.callouts
-  const callouts: Callout[] = layout
-    ? layout.ids.map((id, i) => ({
-        id,
-        x: layout.x,
-        y: layout.top + i * layout.gap,
-        width: layout.width,
-        height: layout.height,
-        target: shapeById[id].label,
-      }))
-    : []
+  // One column of boxes, or several (for small places in different parts of the map)
+  const layouts = config.callouts ? [config.callouts].flat() : []
+  const callouts: Callout[] = layouts.flatMap((layout) =>
+    layout.ids.map((id, i) => ({
+      id,
+      x: layout.x,
+      y: layout.top + i * layout.gap,
+      width: layout.width,
+      height: layout.height,
+      target: shapeById[id].label,
+    })),
+  )
 
   return { shapes, shapeById, callouts, neighbors: neighborIds }
 }

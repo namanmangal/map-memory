@@ -776,6 +776,12 @@ h1 {
   color: var(--muted);
 }
 
+.map-credit {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .legend-note {
   flex-basis: 100%;
   margin-top: -4px;
@@ -1206,6 +1212,17 @@ h1 {
   width: 76%;
   height: 76%;
   filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.25));
+}
+
+/* Dark line art would vanish on the dark theme's gray, so it stays on light gray in both themes */
+.photo-thumb.plain.light,
+.lightbox figure.plain.light img {
+  background: #d9d9d7;
+}
+
+/* A shadow suits a solid flag, but smudges thin lines */
+.photo-thumb.plain.light .photo-main {
+  filter: none;
 }
 
 .photo-thumb:hover .photo-main {

@@ -164,32 +164,46 @@ export function ExploreMode() {
       </div>
 
       <div className="explore-layout">
-        <MapView
-          activeIds={allGroups ? undefined : inGroup}
-          focusIds={groupIds}
-          zoomable
-          classFor={classFor}
-          labelFor={showLabels ? (id) => ds.byId[id].code : undefined}
-          tooltipFor={(id) => {
-            const p = ds.byId[id]
-            return p.capital ? `${p.name}\nCapital: ${p.capital}` : p.name
-          }}
-          onPick={(id) => {
-            // Clicking the selected state again deselects it and zooms back out.
-            if (id === selected) {
-              setSelected(null)
-              zoomOut()
-              return
-            }
-            setSelected(id)
-            zoomTo(id)
-          }}
-          zoomTarget={zoomTarget}
-          ariaLabelFor={(id) => (ds.byId[id].capital ? `${ds.byId[id].name}, capital ${ds.byId[id].capital}` : ds.byId[id].name)}
-          showCapitals={showCapitals}
-          namedCapital={selected}
-          onViewChange={setMapAtStart}
-        />
+        <div>
+          <MapView
+            activeIds={allGroups ? undefined : inGroup}
+            focusIds={groupIds}
+            zoomable
+            classFor={classFor}
+            labelFor={showLabels ? (id) => ds.byId[id].code : undefined}
+            tooltipFor={(id) => {
+              const p = ds.byId[id]
+              return p.capital ? `${p.name}\nCapital: ${p.capital}` : p.name
+            }}
+            onPick={(id) => {
+              // Clicking the selected state again deselects it and zooms back out.
+              if (id === selected) {
+                setSelected(null)
+                zoomOut()
+                return
+              }
+              setSelected(id)
+              zoomTo(id)
+            }}
+            zoomTarget={zoomTarget}
+            ariaLabelFor={(id) => (ds.byId[id].capital ? `${ds.byId[id].name}, capital ${ds.byId[id].capital}` : ds.byId[id].name)}
+            showCapitals={showCapitals}
+            namedCapital={selected}
+            onViewChange={setMapAtStart}
+          />
+          {ds.config.credit && (
+            // Required by the map data's license (see the README's "Data sources")
+            <p className="map-credit">
+              Map data: <a href={ds.config.credit.url}>{ds.config.credit.text}</a>
+              {ds.config.credit.license && (
+                <>
+                  {' '}
+                  (<a href={ds.config.credit.licenseUrl}>{ds.config.credit.license}</a>)
+                </>
+              )}
+            </p>
+          )}
+        </div>
 
         <aside className="info">
           {place ? (

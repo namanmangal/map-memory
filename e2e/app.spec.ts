@@ -5,6 +5,7 @@ const placesOf = (map: string): { id: string; name: string; nameInSentence?: str
   JSON.parse(readFileSync(new URL(`../src/datasets/${map}/places.json`, import.meta.url), 'utf8'))
 const canada = placesOf('canada')
 const mexico = placesOf('mexico')
+const india = placesOf('india') as { id: string; name: string; nameInSentence?: string; capital?: string }[]
 
 test('every tab opens', async ({ page }) => {
   await openApp(page)
@@ -109,4 +110,66 @@ test("Mexico: a state in Explore, a quiz question, Mexico City's click box, and 
   // The Capitals quiz leaves out Mexico City, which has no separate capital
   await openTab(page, 'Capitals')
   await expect(page.locator('#panel-capitals .quiz:visible .toolbar select option').first()).toHaveText('All 31')
+})
+
+test('India: click boxes, a state in Explore, every Find it question, and a shared capital on the map', async ({ page }) => {
+  await openApp(page)
+  await page.getByLabel('Map', { exact: true }).selectOption('india')
+  await expect(page.locator('#panel-explore path.place[data-place-id="KL"]')).toBeAttached()
+  // Six places too small to click on the full map have boxes beside them, in three groups
+  for (const id of ['CH', 'DL', 'DH', 'GA', 'LD', 'PY']) await expect(page.locator(`#panel-explore .callouts rect[data-place-id="${id}"]`)).toBeAttached()
+  // The map data's license asks for a credit, shown under the map
+  await expect(page.locator('#panel-explore .map-credit')).toContainText('Map data: DataMeet India (CC BY 2.5 IN)')
+  await clickState(page, '#panel-explore', 'KL')
+  await expect(page.locator('#panel-explore .info')).toContainText('Thiruvananthapuram')
+  await expect(page.locator('#panel-explore .fun-facts li')).toHaveCount(3)
+
+  // Find it asks about all 36, naming them as they read in a sentence ("the Andaman and Nicobar Islands")
+  await openTab(page, 'Find it')
+  await expect(page.locator('#panel-find .prompt')).toContainText('36 states and union territories — ready?')
+  await page.locator('#panel-find button.start').click()
+  const ids: Record<string, string> = Object.fromEntries(india.map((p) => [p.nameInSentence ?? p.name, p.id]))
+  for (let i = 0; i < 36; i++) {
+    const asked = (await page.locator('#panel-find .ask strong').textContent())!
+    expect(ids[asked], `a place named "${asked}"`).toBeDefined()
+    await clickState(page, '#panel-find', ids[asked])
+  }
+  await expect(page.locator('#panel-find .summary h2')).toHaveText('Perfect!')
+
+  // Capitals on the map, in the Northern region: Chandigarh is Punjab's and Haryana's capital, so
+  // either counts, whichever of the two the question is about. The first time, click Punjab; the
+  // second, click whichever of the two is already answered (the question's own place is the one
+  // marked answered), which must still count.
+  await openTab(page, 'Capitals')
+  const capitals = page.locator('#panel-capitals .quiz:visible').first()
+  await capitals.getByRole('button', { name: 'On the map', exact: true }).click()
+  const onMap = page.locator('#panel-capitals .quiz:visible').first()
+  await onMap.locator('.toolbar select').selectOption('Northern')
+  await onMap.locator('button.start').click()
+  const byCapital = (capital: string) => india.filter((p) => p.capital === capital).map((p) => p.id)
+  let chandigarhAsked = 0
+  let wrongTried = false
+  for (let i = 0; i < 7; i++) {
+    const capital = (await onMap.locator('.ask strong').textContent())!
+    const matches = byCapital(capital)
+    // On another question, an answered Punjab or Haryana (still clickable, as they share a capital)
+    // is a wrong guess, with the usual feedback, not a dead click. Tried once, on the first question
+    // after one of them is answered (missed only if both Chandigarh questions come last).
+    if (capital !== 'Chandigarh' && chandigarhAsked > 0 && !wrongTried) {
+      wrongTried = true
+      const answered = (await onMap.locator('path.place.first[data-place-id="PB"]').count()) ? 'PB' : 'HR'
+      await clickState(page, '#panel-capitals .quiz:visible', answered)
+      await expect(onMap.locator('.feedback')).toContainText('its capital is Chandigarh')
+      await expect(onMap.locator('.prompt > .muted')).toHaveText(`${i + 1} of 7`)
+    }
+    let target = matches[0]
+    if (capital === 'Chandigarh' && chandigarhAsked++ === 0) target = 'PB'
+    else if (capital === 'Chandigarh') target = (await onMap.locator('path.place.first[data-place-id="PB"]').count()) ? 'PB' : 'HR'
+    await clickState(page, '#panel-capitals .quiz:visible', target)
+    // Each click must have answered the question (a click on an answered place used to be ignored)
+    if (i < 6) await expect(onMap.locator('.prompt > .muted')).toHaveText(`${i + 2} of 7`)
+  }
+  expect(chandigarhAsked).toBe(2)
+  // One wrong guess out of seven: 86% right the first time
+  await expect(onMap.locator('.summary h2')).toHaveText(wrongTried ? 'Great job!' : 'Perfect!')
 })
